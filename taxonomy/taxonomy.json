@@ -1,0 +1,220 @@
+{
+  "version": "1.1.0",
+  "status": "LOCKED_D011",
+  "slots": [
+    "top",
+    "bottom",
+    "one_piece",
+    "outer",
+    "footwear",
+    "bag",
+    "accessory"
+  ],
+  "families": [
+    "western",
+    "indian",
+    "universal"
+  ],
+  "set_templates": [
+    {
+      "id": "lehenga_set",
+      "label": "Lehenga Set",
+      "family": "indian",
+      "required_slots": [
+        { "slot": "bottom", "category": "lehenga_skirt" },
+        { "slot": "top", "category": "choli" }
+      ],
+      "optional_slots": [
+        { "slot": "accessory", "category": "dupatta" }
+      ]
+    },
+    {
+      "id": "kurta_set",
+      "label": "Kurta / Salwar Suit Set",
+      "family": "indian",
+      "required_slots": [
+        { "slot": "top", "category": "kurta" },
+        { "slot": "bottom", "categories": ["salwar", "churidar", "palazzo", "dhoti_pants", "pyjama"] }
+      ],
+      "optional_slots": [
+        { "slot": "accessory", "category": "dupatta" }
+      ]
+    },
+    {
+      "id": "saree_set",
+      "label": "Saree with Blouse",
+      "family": "indian",
+      "required_slots": [
+        { "slot": "one_piece", "category": "saree" },
+        { "slot": "top", "category": "choli", "subcategory": "saree_blouse" }
+      ],
+      "optional_slots": [
+        { "slot": "accessory", "category": "jewellery" }
+      ]
+    },
+    {
+      "id": "sherwani_set",
+      "label": "Sherwani Set",
+      "family": "indian",
+      "required_slots": [
+        { "slot": "outer", "category": "sherwani" },
+        { "slot": "top", "category": "kurta" },
+        { "slot": "bottom", "categories": ["churidar", "salwar", "pyjama"] }
+      ],
+      "optional_slots": [
+        { "slot": "accessory", "category": "dupatta" },
+        { "slot": "footwear", "category": "juttis" }
+      ]
+    },
+    {
+      "id": "bandhgala_set",
+      "label": "Bandhgala Set",
+      "family": "indian",
+      "required_slots": [
+        { "slot": "outer", "category": "bandhgala" },
+        { "slot": "top", "categories": ["shirt", "kurta"] },
+        {
+          "slot": "bottom",
+          "variants": [
+            { "category": "trousers", "subcategory": "formal_trousers" },
+            { "category": "churidar" }
+          ]
+        }
+      ],
+      "optional_slots": []
+    }
+  ],
+  "categories": [
+    { "id": "shirt", "label": "Shirt", "slot": "top", "family": "western", "subcategories": ["dress_shirt", "oxford", "overshirt", "linen_shirt"], "set_capable": false },
+    { "id": "t_shirt", "label": "T-Shirt", "slot": "top", "family": "western", "subcategories": ["crew_neck", "v_neck", "oversized_tee", "henley"], "set_capable": false },
+    { "id": "polo", "label": "Polo", "slot": "top", "family": "western", "subcategories": ["knit_polo", "pique_polo"], "set_capable": false },
+    { "id": "blouse", "label": "Blouse", "slot": "top", "family": "western", "subcategories": ["button_down", "peplum", "wrap_top"], "set_capable": false },
+    { "id": "crop_top", "label": "Crop Top", "slot": "top", "family": "western", "subcategories": ["ribbed", "tank", "halter"], "set_capable": false },
+    { "id": "sweater", "label": "Sweater", "slot": "top", "family": "western", "subcategories": ["pullover", "turtleneck", "knit_vest"], "set_capable": false },
+    { "id": "hoodie", "label": "Hoodie", "slot": "top", "family": "western", "subcategories": ["pullover_hoodie", "zip_hoodie", "sweatshirt"], "set_capable": false },
+    { "id": "jeans", "label": "Jeans", "slot": "bottom", "family": "western", "subcategories": ["slim_jeans", "straight_jeans", "wide_leg_jeans", "baggy_jeans"], "set_capable": false },
+    { "id": "trousers", "label": "Trousers", "slot": "bottom", "family": "western", "subcategories": ["chinos", "pleated_trousers", "relaxed_trousers", "formal_trousers"], "set_capable": false },
+    { "id": "cargo_pants", "label": "Cargo Pants", "slot": "bottom", "family": "western", "subcategories": ["utility_cargo", "parachute_pants"], "set_capable": false },
+    { "id": "shorts", "label": "Shorts", "slot": "bottom", "family": "western", "subcategories": ["chino_shorts", "denim_shorts", "athletic_shorts"], "set_capable": false },
+    { "id": "skirt", "label": "Skirt", "slot": "bottom", "family": "western", "subcategories": ["mini_skirt", "midi_skirt", "maxi_skirt", "pleated_skirt"], "set_capable": false },
+    { "id": "joggers", "label": "Joggers & Track Pants", "slot": "bottom", "family": "western", "subcategories": ["joggers", "track_pants"], "set_capable": false },
+    { "id": "leggings", "label": "Leggings", "slot": "bottom", "family": "universal", "subcategories": [], "set_capable": false },
+    { "id": "dress", "label": "Dress", "slot": "one_piece", "family": "western", "subcategories": ["casual_dress", "midi_dress", "maxi_dress", "cocktail_dress"], "set_capable": false },
+    { "id": "jumpsuit", "label": "Jumpsuit", "slot": "one_piece", "family": "western", "subcategories": ["utility_jumpsuit", "romper", "formal_jumpsuit"], "set_capable": false },
+    { "id": "jacket", "label": "Jacket", "slot": "outer", "family": "western", "subcategories": ["denim_jacket", "bomber", "leather_jacket", "puffer", "overshirt_jacket"], "set_capable": false },
+    { "id": "blazer", "label": "Blazer", "slot": "outer", "family": "western", "subcategories": ["structured_blazer", "relaxed_blazer", "tweed_blazer"], "set_capable": false },
+    { "id": "coat", "label": "Coat", "slot": "outer", "family": "western", "subcategories": ["trench_coat", "overcoat", "wool_coat"], "set_capable": false },
+    { "id": "cardigan", "label": "Cardigan", "slot": "outer", "family": "western", "subcategories": ["knit_cardigan", "cropped_cardigan"], "set_capable": false },
+
+    { "id": "kurta", "label": "Kurta", "slot": "top", "family": "indian", "subcategories": ["straight_kurta", "anarkali_kurta", "short_kurta", "pathani_kurta"], "set_capable": true },
+    { "id": "choli", "label": "Choli / Blouse", "slot": "top", "family": "indian", "subcategories": ["lehenga_choli", "saree_blouse", "indo_western_blouse"], "set_capable": true },
+    { "id": "short_kurti", "label": "Short Kurti", "slot": "top", "family": "indian", "subcategories": ["chikankari_kurti", "printed_kurti"], "set_capable": false },
+    { "id": "saree", "label": "Saree", "slot": "one_piece", "family": "indian", "subcategories": ["silk_saree", "cotton_saree", "organza_saree", "pre_draped_saree"], "set_capable": true },
+    { "id": "ethnic_gown", "label": "Ethnic Gown", "slot": "one_piece", "family": "indian", "subcategories": ["anarkali_gown", "indo_western_gown"], "set_capable": false },
+    { "id": "lehenga_skirt", "label": "Lehenga Skirt", "slot": "bottom", "family": "indian", "subcategories": ["bridal_lehenga", "festive_lehenga", "indo_western_lehenga"], "set_capable": true },
+    { "id": "salwar", "label": "Salwar", "slot": "bottom", "family": "indian", "subcategories": ["patiala", "afghani_salwar"], "set_capable": true },
+    { "id": "churidar", "label": "Churidar", "slot": "bottom", "family": "indian", "subcategories": ["cotton_churidar", "silk_churidar"], "set_capable": true },
+    { "id": "palazzo", "label": "Palazzo", "slot": "bottom", "family": "indian", "subcategories": ["flared_palazzo", "straight_palazzo"], "set_capable": true },
+    { "id": "dhoti_pants", "label": "Dhoti Pants", "slot": "bottom", "family": "indian", "subcategories": ["festive_dhoti", "draped_dhoti"], "set_capable": true },
+    { "id": "pyjama", "label": "Pyjama", "slot": "bottom", "family": "indian", "subcategories": ["kurta_pyjama", "straight_pyjama"], "set_capable": true },
+    { "id": "sherwani", "label": "Sherwani", "slot": "outer", "family": "indian", "subcategories": ["classic_sherwani", "achkan", "indo_western_sherwani"], "set_capable": true },
+    { "id": "nehru_jacket", "label": "Nehru Jacket", "slot": "outer", "family": "indian", "subcategories": ["bundi_vest", "embroidered_nehru"], "set_capable": false },
+    { "id": "bandhgala", "label": "Bandhgala", "slot": "outer", "family": "indian", "subcategories": ["jodhpuri_suit_jacket", "velvet_bandhgala"], "set_capable": true },
+    { "id": "dupatta", "label": "Dupatta", "slot": "accessory", "family": "indian", "subcategories": ["banarasi_dupatta", "organza_dupatta", "phulkari_dupatta"], "set_capable": true },
+    { "id": "juttis", "label": "Juttis / Mojaris", "slot": "footwear", "family": "indian", "subcategories": ["embroidered_jutti", "leather_mojari"], "set_capable": false },
+    { "id": "kolhapuris", "label": "Kolhapuris", "slot": "footwear", "family": "indian", "subcategories": ["classic_kolhapuri", "heeled_kolhapuri"], "set_capable": false },
+    { "id": "potli", "label": "Potli / Ethnic Clutch", "slot": "bag", "family": "indian", "subcategories": ["embroidered_potli", "batua"], "set_capable": false },
+
+    { "id": "sneakers", "label": "Sneakers", "slot": "footwear", "family": "universal", "subcategories": ["minimal_leather", "chunky", "running_lifestyle", "canvas"], "set_capable": false },
+    { "id": "loafers", "label": "Loafers & Dress Shoes", "slot": "footwear", "family": "universal", "subcategories": ["penny_loafer", "derby", "oxford_shoe", "mule"], "set_capable": false },
+    { "id": "heels", "label": "Heels", "slot": "footwear", "family": "universal", "subcategories": ["block_heel", "stiletto", "kitten_heel", "wedge"], "set_capable": false },
+    { "id": "sandals", "label": "Sandals", "slot": "footwear", "family": "universal", "subcategories": ["strappy_sandal", "slides", "flats"], "set_capable": false },
+    { "id": "boots", "label": "Boots", "slot": "footwear", "family": "universal", "subcategories": ["chelsea_boot", "combat_boot", "ankle_boot"], "set_capable": false },
+    { "id": "backpack", "label": "Backpack", "slot": "bag", "family": "universal", "subcategories": ["everyday_backpack", "leather_backpack"], "set_capable": false },
+    { "id": "handbag", "label": "Handbag", "slot": "bag", "family": "universal", "subcategories": ["shoulder_bag", "satchel", "clutch"], "set_capable": false },
+    { "id": "sling_bag", "label": "Sling / Crossbody", "slot": "bag", "family": "universal", "subcategories": ["crossbody", "belt_bag"], "set_capable": false },
+    { "id": "tote", "label": "Tote Bag", "slot": "bag", "family": "universal", "subcategories": ["canvas_tote", "structured_tote"], "set_capable": false },
+    { "id": "watch", "label": "Watch", "slot": "accessory", "family": "universal", "subcategories": ["analog_minimal", "chronograph", "smartwatch"], "set_capable": false },
+    { "id": "belt", "label": "Belt", "slot": "accessory", "family": "universal", "subcategories": ["leather_belt", "woven_belt"], "set_capable": false },
+    { "id": "sunglasses", "label": "Sunglasses", "slot": "accessory", "family": "universal", "subcategories": ["wayfarer", "aviator", "cat_eye", "rectangular"], "set_capable": false },
+    { "id": "jewellery", "label": "Jewellery", "slot": "accessory", "family": "universal", "subcategories": ["earrings", "necklace", "bangles", "ring"], "set_capable": false },
+    { "id": "scarf", "label": "Scarf / Stole", "slot": "accessory", "family": "universal", "subcategories": ["silk_scarf", "wool_stole"], "set_capable": false },
+    { "id": "cap", "label": "Cap / Hat", "slot": "accessory", "family": "universal", "subcategories": ["baseball_cap", "bucket_hat", "beanie"], "set_capable": false },
+    { "id": "tie", "label": "Tie", "slot": "accessory", "family": "universal", "subcategories": ["necktie", "bow_tie"], "set_capable": false }
+  ],
+  "patterns": [
+    "solid",
+    "stripe",
+    "check",
+    "floral",
+    "print",
+    "embroidered",
+    "other"
+  ],
+  "fits": [
+    "slim",
+    "regular",
+    "relaxed",
+    "oversized",
+    "unknown"
+  ],
+  "sleeves": [
+    "sleeveless",
+    "short",
+    "three_quarter",
+    "full",
+    "unknown"
+  ],
+  "lengths": [
+    "cropped",
+    "regular",
+    "midi",
+    "maxi",
+    "ankle",
+    "full",
+    "unknown"
+  ],
+  "style_tags": [
+    "minimalist",
+    "streetwear",
+    "casual",
+    "formal",
+    "old_money",
+    "korean",
+    "traditional",
+    "athleisure",
+    "luxury",
+    "vintage",
+    "contemporary",
+    "indo_western"
+  ],
+  "occasion_tags": [
+    "casual",
+    "college",
+    "office",
+    "date",
+    "party",
+    "wedding",
+    "festive",
+    "travel",
+    "interview",
+    "workout"
+  ],
+  "season_tags": [
+    "summer",
+    "monsoon",
+    "winter",
+    "all"
+  ],
+  "wardrobe_tabs": [
+    { "id": "all", "label": "All", "kind": "items", "slots": ["top", "bottom", "one_piece", "outer", "footwear", "bag", "accessory"], "family": null },
+    { "id": "tops", "label": "Tops", "kind": "items", "slots": ["top"], "family": null },
+    { "id": "bottoms", "label": "Bottoms", "kind": "items", "slots": ["bottom"], "family": null },
+    { "id": "one_piece", "label": "One-Piece", "kind": "items", "slots": ["one_piece"], "family": null },
+    { "id": "outerwear", "label": "Outerwear", "kind": "items", "slots": ["outer"], "family": null },
+    { "id": "footwear", "label": "Footwear", "kind": "items", "slots": ["footwear"], "family": null },
+    { "id": "accessories_bags", "label": "Accessories & Bags", "kind": "items", "slots": ["accessory", "bag"], "family": null },
+    { "id": "indian_wear", "label": "Indian wear", "kind": "items", "slots": ["top", "bottom", "one_piece", "outer", "footwear", "bag", "accessory"], "family": "indian" },
+    { "id": "outfits", "label": "Outfits", "kind": "outfits", "slots": [], "family": null }
+  ]
+}
