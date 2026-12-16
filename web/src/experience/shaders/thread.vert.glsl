@@ -1,5 +1,6 @@
 attribute vec2 aUvRef;
 attribute float aSeed;
+attribute float aIsContour;
 
 uniform sampler2D uPositionTex;
 uniform sampler2D uVelocityTex;
@@ -9,7 +10,6 @@ uniform float uMorphT;
 uniform float uWeaveAlign;
 uniform float uFocusDist;
 uniform float uDofStrength;
-uniform float uDpr;
 uniform vec2 uResolution;
 
 varying vec2 vQuadUv;
@@ -17,12 +17,13 @@ varying float vSeed;
 varying float vRole;
 varying float vFlash;
 varying float vBlur;
-varying float vDepth;
+varying float vContour;
 varying vec2 vFabricUv;
 
 void main() {
   vQuadUv = uv;
   vSeed = aSeed;
+  vContour = aIsContour;
 
   vec4 posData = texture2D(uPositionTex, aUvRef);
   vec4 velData = texture2D(uVelocityTex, aUvRef);
@@ -35,7 +36,6 @@ void main() {
 
   vec4 mvPosition = modelViewMatrix * vec4(posData.xyz, 1.0);
   float dist = max(0.5, -mvPosition.z);
-  vDepth = dist;
 
   // Depth-of-field softening for close cloth in Act 2
   float coc = abs(dist - uFocusDist) * uDofStrength;
@@ -50,21 +50,23 @@ void main() {
   vec2 screenVel = (ndcNext - ndcPos) * uResolution * 0.5;
 
   float speed = length(velData.xyz);
-  // Orthogonal warp/weft thread direction when woven cloth settles
   float isWeft = step(0.5, fract(aSeed * 17.31));
   vec2 weaveDir = isWeft > 0.5 ? vec2(1.0, 0.08) : vec2(0.08, 1.0);
   vec2 velDir = length(screenVel) > 0.02 ? normalize(screenVel) : weaveDir;
   vec2 dir = normalize(mix(velDir, weaveDir, uWeaveAlign));
   vec2 perp = vec2(-dir.y, dir.x);
 
-  // Thread length scales with velocity; width widens softly when out of focus
-  float baseLen = mix(6.5, 11.0, fract(aSeed * 7.13));
-  float threadLen = (baseLen + min(speed * 14.0, 26.0)) * uDpr * (1.0 + vBlur * 1.4);
-  float threadWidth = (1.15 + vBlur * 3.4) * uDpr;
+  // Thread size tuned strictly in CSS pixels (DPR-independent)
+  float baseLen = mix(
+    mix(5.5, 8.5, fract(aSeed * 7.13)),
+    mix(4.5, 7.0, fract(aSeed * 7.13)),
+    aIsContour
+  );
+  float threadLen = (baseLen + min(speed * 11.0, 20.0)) * (1.0 + vBlur * 1.15);
+  float threadWidth = mix(1.0, 1.15, aIsContour) + vBlur * 2.1;
 
-  // position.xy holds quad corners (-0.5..0.5)
-  vec2 offsetPx = dir * (position.x * threadLen) + perp * (position.y * threadWidth);
-  vec2 offsetNdc = (offsetPx / max(vec2(1.0), uResolution)) * 2.0 * clipPos.w;
+  vec2 offsetCssPx = dir * (position.x * threadLen) + perp * (position.y * threadWidth);
+  vec2 offsetNdc = (offsetCssPx / max(vec2(1.0), uResolution)) * 2.0 * clipPos.w;
 
   gl_Position = clipPos + vec4(offsetNdc, 0.0, 0.0);
 }

@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/verify-three-isolation.mjs",
     "start": "next start",
     "lint": "next lint",
-    "test:experience": "node scripts/test-experience.mjs"
+    "test:experience": "node scripts/test-experience.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "gsap": "^3.12.7",
@@ -24,6 +25,8 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@types/three": "^0.174.0",
+    "playwright": "^1.59.1",
+    "pngjs": "^7.0.0",
     "tailwindcss": "^4.0.14",
     "typescript": "^5.8.2"
   }

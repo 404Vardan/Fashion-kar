@@ -25,13 +25,18 @@ void main() {
 }
 `;
 
+interface DisjointTimerExt {
+  TIME_ELAPSED_EXT: number;
+  GPU_DISJOINT_EXT: number;
+}
+
 export interface EngineTelemetry {
   tier: ExperienceTier;
+  tierReason: string;
   particles: number;
   dpr: number;
-  fps: number;
-  p50Ms: number;
-  p95Ms: number;
+  gpuTimeMs: number | null;
+  gpuTimeLabel: string;
   actIndex: number;
   progress: number;
   renderer: string;
@@ -67,8 +72,10 @@ export class ClothDataEngine {
   private gradeMat: THREE.ShaderMaterial | null = null;
 
   private tier: ExperienceTier;
+  private tierReason: string;
   private dpr: number;
   private autoAdapt = true;
+  private deterministic = false;
   private progress = 0;
   private elapsed = 0;
   private rafId: number | null = null;
@@ -76,21 +83,27 @@ export class ClothDataEngine {
   private disposed = false;
   private isHidden = false;
   private isOffscreen = false;
+  private isMobileViewport = false;
   private observer: IntersectionObserver | null = null;
 
   private monitor = new AdaptiveFrameMonitor();
-  private frameTimes: number[] = [];
   private gpuRendererName = "WebGL2";
+  private timerExt: DisjointTimerExt | null = null;
+  private activeQuery: WebGLQuery | null = null;
+  private pendingQueries: WebGLQuery[] = [];
+  private lastGpuTimeMs: number | null = null;
   private onTelemetry?: (t: EngineTelemetry) => void;
   private lastTelemetryEmit = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
     initialTier: Exclude<ExperienceTier, "static">,
-    onTelemetry?: (t: EngineTelemetry) => void
+    onTelemetry?: (t: EngineTelemetry) => void,
+    tierReason = ""
   ) {
     this.canvas = canvas;
     this.tier = initialTier;
+    this.tierReason = tierReason || `${initialTier} tier`;
     this.dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[initialTier].maxDpr);
     this.onTelemetry = onTelemetry;
 
@@ -103,15 +116,16 @@ export class ClothDataEngine {
     this.renderer.setClearColor(new THREE.Color("#0B0E1A"), 1);
     this.renderer.setPixelRatio(this.dpr);
 
-    const gl = this.renderer.getContext();
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
     const dbg = gl.getExtension("WEBGL_debug_renderer_info");
     if (dbg) {
       this.gpuRendererName = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "WebGL2");
     }
+    this.timerExt = gl.getExtension("EXT_disjoint_timer_query_webgl2") as DisjointTimerExt | null;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
-    this.camera.position.set(0, 0, 4.6);
+    this.camera.position.set(0, 0, 4.4);
 
     this.postScene = new THREE.Scene();
     this.postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -140,8 +154,12 @@ export class ClothDataEngine {
   private exposeBenchHandle(): void {
     if (typeof window === "undefined") return;
     (window as unknown as Record<string, unknown>).__FT_3D_BENCH__ = {
-      setTier: (t: Exclude<ExperienceTier, "static">) => this.setTier(t, false),
+      setDeterministic: (on: boolean) => this.setDeterministic(on),
+      setTier: (t: Exclude<ExperienceTier, "static">) => {
+        this.setTier(t, false, `Forced ${t} tier`);
+      },
       setProgress: (p: number) => this.setProgress(p),
+      step: (n: number, fixedDt = 1 / 60) => this.step(n, fixedDt),
       getTelemetry: () => this.snapshotTelemetry(),
     };
   }
@@ -163,7 +181,7 @@ export class ClothDataEngine {
       uniforms: {
         tDiffuse: { value: null },
         uTexelSize: { value: new THREE.Vector2(1 / 512, 1 / 512) },
-        uThreshold: { value: 0.36 },
+        uThreshold: { value: 0.28 },
         uIsExtractPass: { value: 1.0 },
       },
       depthTest: false,
@@ -176,9 +194,9 @@ export class ClothDataEngine {
       uniforms: {
         tScene: { value: null },
         tBloom: { value: null },
-        uBloomStrength: { value: 0.65 },
-        uChromaticAberration: { value: 0.0022 },
-        uGrainStrength: { value: 0.022 },
+        uBloomStrength: { value: 0.55 },
+        uChromaticAberration: { value: 0.0018 },
+        uGrainStrength: { value: 0.018 },
         uTime: { value: 0 },
       },
       depthTest: false,
@@ -233,8 +251,6 @@ export class ClothDataEngine {
     const dtPos = gpu.createTexture();
     const dtVel = gpu.createTexture();
 
-    // Seed initial position directly at current timeline interpolated target so mid-session
-    // tier switching never flashes or restarts the film.
     const posArr = dtPos.image.data as Float32Array;
     const velArr = dtVel.image.data as Float32Array;
     for (let i = 0; i < posArr.length; i += 4) {
@@ -276,7 +292,6 @@ export class ClothDataEngine {
     }
     this.gpuCompute = gpu;
 
-    // Instanced oriented thread quads (no gl_PointSize dots)
     const baseQuad = new THREE.PlaneGeometry(1, 1);
     const instGeo = new THREE.InstancedBufferGeometry();
     instGeo.index = baseQuad.index;
@@ -286,6 +301,7 @@ export class ClothDataEngine {
     const total = texSize * texSize;
     const uvRefs = new Float32Array(total * 2);
     const seeds = new Float32Array(total);
+    const contours = new Float32Array(total);
     let ptr = 0;
     for (let y = 0; y < texSize; y++) {
       for (let x = 0; x < texSize; x++) {
@@ -293,10 +309,12 @@ export class ClothDataEngine {
         uvRefs[ptr++] = (x + 0.5) / texSize;
         uvRefs[ptr++] = (y + 0.5) / texSize;
         seeds[idx] = ((idx * 2654435761) >>> 0) / 4294967296;
+        contours[idx] = idx % 5 < 2 ? 1.0 : 0.0;
       }
     }
     instGeo.setAttribute("aUvRef", new THREE.InstancedBufferAttribute(uvRefs, 2));
     instGeo.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 1));
+    instGeo.setAttribute("aIsContour", new THREE.InstancedBufferAttribute(contours, 1));
     instGeo.instanceCount = total;
     this.threadGeo = instGeo;
 
@@ -315,11 +333,11 @@ export class ClothDataEngine {
         uWeaveAlign: { value: tl.weaveAlign },
         uFocusDist: { value: tl.focusDist },
         uDofStrength: { value: tl.dofStrength },
-        uDpr: { value: this.dpr },
         uResolution: { value: new THREE.Vector2(1280, 720) },
         uIkatMix: { value: tl.ikatMix },
         uTurmericMix: { value: tl.turmericMix },
         uVermilionMix: { value: tl.vermilionMix },
+        uAlphaScale: { value: cfg.alphaScale },
         uTime: { value: this.elapsed },
       },
     });
@@ -333,9 +351,9 @@ export class ClothDataEngine {
   private syncPostUniforms(): void {
     if (!this.gradeMat) return;
     const cfg = TIER_CONFIGS[this.tier];
-    this.gradeMat.uniforms.uBloomStrength.value = cfg.bloom ? 0.62 : 0.0;
-    this.gradeMat.uniforms.uChromaticAberration.value = cfg.chromaticAberration ? 0.0022 : 0.0;
-    this.gradeMat.uniforms.uGrainStrength.value = cfg.grain ? 0.02 : 0.0;
+    this.gradeMat.uniforms.uBloomStrength.value = cfg.bloom ? 0.52 : 0.0;
+    this.gradeMat.uniforms.uChromaticAberration.value = cfg.chromaticAberration ? 0.0018 : 0.0;
+    this.gradeMat.uniforms.uGrainStrength.value = cfg.grain ? 0.018 : 0.0;
   }
 
   private rebuildRenderTargets(w: number, h: number): void {
@@ -358,8 +376,8 @@ export class ClothDataEngine {
     this.rtBloomB = new THREE.WebGLRenderTarget(bw, bh, opts);
 
     if (this.threadMat) {
-      this.threadMat.uniforms.uResolution.value.set(pw, ph);
-      this.threadMat.uniforms.uDpr.value = this.dpr;
+      // Strictly CSS pixels (DPR-independent thread sizing)
+      this.threadMat.uniforms.uResolution.value.set(w, h);
     }
     if (this.bloomMat) {
       this.bloomMat.uniforms.uTexelSize.value.set(1 / bw, 1 / bh);
@@ -371,8 +389,17 @@ export class ClothDataEngine {
     const rect = this.canvas.parentElement?.getBoundingClientRect();
     const w = Math.max(320, Math.floor(rect?.width || window.innerWidth));
     const h = Math.max(320, Math.floor(rect?.height || window.innerHeight));
+    this.isMobileViewport = w < 768;
+
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    if (this.isMobileViewport) {
+      // Place 3D subject cleanly in the top half above the mobile bottom text scrim
+      this.camera.setViewOffset(w, h, 0, Math.round(h * 0.21), w, h);
+    } else {
+      // Offset 3D subject cleanly to the right half away from left editorial headlines
+      this.camera.setViewOffset(w, h, -Math.round(w * 0.22), 0, w, h);
+    }
     this.camera.updateProjectionMatrix();
     this.rebuildRenderTargets(w, h);
   };
@@ -383,7 +410,13 @@ export class ClothDataEngine {
   };
 
   private syncLoopState(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.deterministic) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      return;
+    }
     if (this.isHidden || this.isOffscreen) {
       if (this.rafId !== null) {
         cancelAnimationFrame(this.rafId);
@@ -395,12 +428,23 @@ export class ClothDataEngine {
     }
   }
 
+  setDeterministic(on: boolean): void {
+    this.deterministic = on;
+    if (on) {
+      this.autoAdapt = false;
+    }
+    this.syncLoopState();
+  }
+
   setProgress(progress: number): void {
     this.progress = Math.max(0, Math.min(1, progress));
   }
 
-  setTier(nextTier: Exclude<ExperienceTier, "static">, autoAdapt = true): void {
+  setTier(nextTier: Exclude<ExperienceTier, "static">, autoAdapt = true, reason?: string): void {
     this.autoAdapt = autoAdapt;
+    if (reason) {
+      this.tierReason = reason;
+    }
     if (nextTier === this.tier) return;
     this.tier = nextTier;
     this.dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[nextTier].maxDpr);
@@ -408,6 +452,18 @@ export class ClothDataEngine {
     this.monitor.reset();
     this.rebuildTierPipeline(nextTier);
     this.handleResize();
+  }
+
+  /**
+   * Advances simulation deterministically by `steps` fixed-dt ticks without waiting for rAF,
+   * then renders the settled final frame.
+   */
+  step(steps: number, fixedDt = 1 / 60): EngineTelemetry {
+    const count = Math.max(1, Math.min(600, Math.floor(steps)));
+    for (let i = 0; i < count; i++) {
+      this.simulateStep(fixedDt, i === count - 1);
+    }
+    return this.snapshotTelemetry();
   }
 
   private updateTargetTextures(keyA: KeyframeId, keyB: KeyframeId): void {
@@ -424,45 +480,41 @@ export class ClothDataEngine {
     }
   }
 
-  private startLoop(): void {
-    this.lastNow = performance.now();
-    this.rafId = requestAnimationFrame(this.tick);
+  private pollGpuTimer(gl: WebGL2RenderingContext): void {
+    if (!this.timerExt || this.pendingQueries.length === 0) return;
+    const disjoint = gl.getParameter(this.timerExt.GPU_DISJOINT_EXT);
+    while (this.pendingQueries.length > 0) {
+      const q = this.pendingQueries[0];
+      const available = gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE);
+      if (!available) break;
+      this.pendingQueries.shift();
+      if (!disjoint) {
+        const ns = Number(gl.getQueryParameter(q, gl.QUERY_RESULT) || 0);
+        this.lastGpuTimeMs = Number((ns / 1e6).toFixed(2));
+      }
+      gl.deleteQuery(q);
+    }
   }
 
-  private tick = (now: number): void => {
-    if (this.disposed || this.isHidden || this.isOffscreen) {
-      this.rafId = null;
-      return;
-    }
-
-    const rawDelta = Math.max(1, now - this.lastNow);
-    this.lastNow = now;
-    const dt = Math.min(0.033, rawDelta / 1000);
+  private simulateStep(dt: number, renderFrame: boolean): void {
     this.elapsed += dt;
-
-    this.frameTimes.push(rawDelta);
-    if (this.frameTimes.length > 60) {
-      this.frameTimes.shift();
-    }
-
-    if (this.autoAdapt && this.tier !== "static") {
-      const decision = this.monitor.recordFrame(rawDelta, now, this.tier, this.dpr);
-      if (decision) {
-        if (decision.nextTier !== this.tier && decision.nextTier !== "static") {
-          this.setTier(decision.nextTier, true);
-        } else if (decision.nextDpr !== this.dpr) {
-          this.dpr = decision.nextDpr;
-          this.renderer.setPixelRatio(this.dpr);
-          this.handleResize();
-        }
-      }
-    }
-
     const tl = evaluateMasterTimeline(this.progress);
     this.updateTargetTextures(tl.keyframeA, tl.keyframeB);
 
-    this.camera.position.set(tl.cameraPos[0], tl.cameraPos[1], tl.cameraPos[2]);
+    const zScale = this.isMobileViewport ? 1.24 : 1.0;
+    this.camera.position.set(tl.cameraPos[0], tl.cameraPos[1], tl.cameraPos[2] * zScale);
     this.camera.lookAt(0, 0, 0);
+
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (renderFrame) {
+      this.pollGpuTimer(gl);
+      if (this.timerExt && this.pendingQueries.length < 4) {
+        this.activeQuery = gl.createQuery();
+        if (this.activeQuery) {
+          gl.beginQuery(this.timerExt.TIME_ELAPSED_EXT, this.activeQuery);
+        }
+      }
+    }
 
     if (this.gpuCompute && this.velVar && this.posVar && this.threadMat) {
       const vu = this.velVar.material.uniforms;
@@ -478,46 +530,87 @@ export class ClothDataEngine {
 
       this.gpuCompute.compute();
 
-      const tu = this.threadMat.uniforms;
-      tu.uPositionTex.value = this.gpuCompute.getCurrentRenderTarget(this.posVar).texture;
-      tu.uVelocityTex.value = this.gpuCompute.getCurrentRenderTarget(this.velVar).texture;
-      tu.uMorphT.value = tl.morphT;
-      tu.uWeaveAlign.value = tl.weaveAlign;
-      tu.uFocusDist.value = tl.focusDist;
-      tu.uDofStrength.value = tl.dofStrength;
-      tu.uIkatMix.value = tl.ikatMix;
-      tu.uTurmericMix.value = tl.turmericMix;
-      tu.uVermilionMix.value = tl.vermilionMix;
-      tu.uTime.value = this.elapsed;
+      if (renderFrame) {
+        const tu = this.threadMat.uniforms;
+        tu.uPositionTex.value = this.gpuCompute.getCurrentRenderTarget(this.posVar).texture;
+        tu.uVelocityTex.value = this.gpuCompute.getCurrentRenderTarget(this.velVar).texture;
+        tu.uMorphT.value = tl.morphT;
+        tu.uWeaveAlign.value = tl.weaveAlign;
+        tu.uFocusDist.value = tl.focusDist;
+        tu.uDofStrength.value = tl.dofStrength;
+        tu.uIkatMix.value = tl.ikatMix;
+        tu.uTurmericMix.value = tl.turmericMix;
+        tu.uVermilionMix.value = tl.vermilionMix;
+        tu.uAlphaScale.value = TIER_CONFIGS[this.tier].alphaScale;
+        tu.uTime.value = this.elapsed;
+      }
     }
 
-    // Render scene -> HDR target -> optional bloom -> single-pass postGrade
-    const cfg = TIER_CONFIGS[this.tier];
-    if (this.rtScene && this.rtBloomA && this.rtBloomB && this.bloomMat && this.gradeMat && this.postQuad) {
-      this.renderer.setRenderTarget(this.rtScene);
-      this.renderer.clear();
-      this.renderer.render(this.scene, this.camera);
+    if (renderFrame) {
+      const cfg = TIER_CONFIGS[this.tier];
+      if (this.rtScene && this.rtBloomA && this.rtBloomB && this.bloomMat && this.gradeMat && this.postQuad) {
+        this.renderer.setRenderTarget(this.rtScene);
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.camera);
 
-      if (cfg.bloom) {
-        this.postQuad.material = this.bloomMat;
-        this.bloomMat.uniforms.tDiffuse.value = this.rtScene.texture;
-        this.bloomMat.uniforms.uIsExtractPass.value = 1.0;
-        this.renderer.setRenderTarget(this.rtBloomA);
-        this.renderer.render(this.postScene, this.postCamera);
+        if (cfg.bloom) {
+          this.postQuad.material = this.bloomMat;
+          this.bloomMat.uniforms.tDiffuse.value = this.rtScene.texture;
+          this.bloomMat.uniforms.uIsExtractPass.value = 1.0;
+          this.renderer.setRenderTarget(this.rtBloomA);
+          this.renderer.render(this.postScene, this.postCamera);
 
-        this.bloomMat.uniforms.tDiffuse.value = this.rtBloomA.texture;
-        this.bloomMat.uniforms.uIsExtractPass.value = 0.0;
-        this.renderer.setRenderTarget(this.rtBloomB);
+          this.bloomMat.uniforms.tDiffuse.value = this.rtBloomA.texture;
+          this.bloomMat.uniforms.uIsExtractPass.value = 0.0;
+          this.renderer.setRenderTarget(this.rtBloomB);
+          this.renderer.render(this.postScene, this.postCamera);
+        }
+
+        this.postQuad.material = this.gradeMat;
+        this.gradeMat.uniforms.tScene.value = this.rtScene.texture;
+        this.gradeMat.uniforms.tBloom.value = cfg.bloom ? this.rtBloomB.texture : this.rtScene.texture;
+        this.gradeMat.uniforms.uTime.value = this.elapsed;
+        this.renderer.setRenderTarget(null);
         this.renderer.render(this.postScene, this.postCamera);
       }
 
-      this.postQuad.material = this.gradeMat;
-      this.gradeMat.uniforms.tScene.value = this.rtScene.texture;
-      this.gradeMat.uniforms.tBloom.value = cfg.bloom ? this.rtBloomB.texture : this.rtScene.texture;
-      this.gradeMat.uniforms.uTime.value = this.elapsed;
-      this.renderer.setRenderTarget(null);
-      this.renderer.render(this.postScene, this.postCamera);
+      if (this.timerExt && this.activeQuery) {
+        gl.endQuery(this.timerExt.TIME_ELAPSED_EXT);
+        this.pendingQueries.push(this.activeQuery);
+        this.activeQuery = null;
+      }
     }
+  }
+
+  private startLoop(): void {
+    this.lastNow = performance.now();
+    this.rafId = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number): void => {
+    if (this.disposed || this.deterministic || this.isHidden || this.isOffscreen) {
+      this.rafId = null;
+      return;
+    }
+
+    const rawDelta = Math.max(1, now - this.lastNow);
+    this.lastNow = now;
+    const dt = Math.min(0.033, rawDelta / 1000);
+
+    if (this.autoAdapt && this.tier !== "static") {
+      const decision = this.monitor.recordFrame(rawDelta, now, this.tier, this.dpr);
+      if (decision) {
+        if (decision.nextTier !== this.tier && decision.nextTier !== "static") {
+          this.setTier(decision.nextTier, true, decision.reason || undefined);
+        } else if (decision.nextDpr !== this.dpr) {
+          this.dpr = decision.nextDpr;
+          this.renderer.setPixelRatio(this.dpr);
+          this.handleResize();
+        }
+      }
+    }
+
+    this.simulateStep(dt, true);
 
     if (this.onTelemetry && now - this.lastTelemetryEmit > 350) {
       this.lastTelemetryEmit = now;
@@ -528,20 +621,18 @@ export class ClothDataEngine {
   };
 
   snapshotTelemetry(): EngineTelemetry {
-    const sorted = this.frameTimes.length
-      ? [...this.frameTimes].sort((a, b) => a - b)
-      : [16.6];
-    const p50Ms = sorted[Math.floor(sorted.length * 0.5)] || 16.6;
-    const p95Ms = sorted[Math.floor(sorted.length * 0.95)] || 16.6;
-    const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
     const tl = evaluateMasterTimeline(this.progress);
+    const gpuTimeLabel =
+      this.lastGpuTimeMs !== null
+        ? `${this.lastGpuTimeMs.toFixed(2)} ms (EXT_disjoint_timer_query_webgl2)`
+        : "not measured";
     return {
       tier: this.tier,
+      tierReason: this.tierReason,
       particles: TIER_CONFIGS[this.tier].particles,
       dpr: this.dpr,
-      fps: Math.round(1000 / Math.max(1, avg)),
-      p50Ms: Number(p50Ms.toFixed(1)),
-      p95Ms: Number(p95Ms.toFixed(1)),
+      gpuTimeMs: this.lastGpuTimeMs,
+      gpuTimeLabel,
       actIndex: tl.actIndex,
       progress: Number(this.progress.toFixed(3)),
       renderer: this.gpuRendererName,
@@ -558,6 +649,12 @@ export class ClothDataEngine {
     window.removeEventListener("resize", this.handleResize);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     this.observer?.disconnect();
+
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    for (const q of this.pendingQueries) {
+      gl.deleteQuery(q);
+    }
+    this.pendingQueries = [];
 
     this.disposeTierResources();
     this.rtScene?.dispose();

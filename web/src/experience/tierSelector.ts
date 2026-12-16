@@ -4,6 +4,7 @@ export interface TierConfig {
   tier: ExperienceTier;
   texSize: number;
   particles: number;
+  alphaScale: number;
   maxDpr: number;
   bloom: boolean;
   chromaticAberration: boolean;
@@ -16,6 +17,7 @@ export const TIER_CONFIGS: Record<ExperienceTier, TierConfig> = {
     tier: "high",
     texSize: 512,
     particles: 262_144,
+    alphaScale: 0.34,
     maxDpr: 2.0,
     bloom: true,
     chromaticAberration: true,
@@ -26,6 +28,7 @@ export const TIER_CONFIGS: Record<ExperienceTier, TierConfig> = {
     tier: "mid",
     texSize: 256,
     particles: 65_536,
+    alphaScale: 0.95,
     maxDpr: 1.5,
     bloom: true,
     chromaticAberration: false,
@@ -36,6 +39,7 @@ export const TIER_CONFIGS: Record<ExperienceTier, TierConfig> = {
     tier: "low",
     texSize: 128,
     particles: 16_384,
+    alphaScale: 2.6,
     maxDpr: 1.0,
     bloom: false,
     chromaticAberration: false,
@@ -46,6 +50,7 @@ export const TIER_CONFIGS: Record<ExperienceTier, TierConfig> = {
     tier: "static",
     texSize: 0,
     particles: 0,
+    alphaScale: 1.0,
     maxDpr: 1.0,
     bloom: false,
     chromaticAberration: false,
@@ -63,22 +68,51 @@ export interface CapabilityProbeInput {
   viewportWidth: number;
 }
 
+export interface TierSelectionResult {
+  tier: ExperienceTier;
+  reason: string;
+  canForceLowTier: boolean;
+}
+
 /**
  * Pure capability classifier used at startup and in unit tests.
- * Never prompts the user to choose a tier.
+ * Never prompts the user to choose a tier; reports transparent reason.
  */
-export function selectTierFromCapabilities(probe: CapabilityProbeInput): ExperienceTier {
-  if (probe.reducedMotion || !probe.webgl2 || !probe.floatTextures) {
-    return "static";
+export function selectTierWithReason(probe: CapabilityProbeInput): TierSelectionResult {
+  if (probe.reducedMotion) {
+    return {
+      tier: "static",
+      reason: "Static mode: reduced-motion preference is enabled.",
+      canForceLowTier: probe.webgl2 && probe.floatTextures,
+    };
+  }
+  if (!probe.webgl2) {
+    return {
+      tier: "static",
+      reason: "Static mode: WebGL2 is unavailable in this browser.",
+      canForceLowTier: false,
+    };
+  }
+  if (!probe.floatTextures) {
+    return {
+      tier: "static",
+      reason: "Static mode: WebGL floating-point textures are unavailable.",
+      canForceLowTier: false,
+    };
   }
 
   const gpu = probe.rendererName.toLowerCase();
   const isSoftware =
     gpu.includes("swiftshader") ||
     gpu.includes("llvmpipe") ||
+    gpu.includes("basic render driver") ||
     gpu.includes("software");
   if (isSoftware) {
-    return "low";
+    return {
+      tier: "static",
+      reason: "Static mode: hardware acceleration is off (software WebGL renderer).",
+      canForceLowTier: true,
+    };
   }
 
   const isMobile = probe.viewportWidth > 0 && probe.viewportWidth < 768;
@@ -93,28 +127,52 @@ export function selectTierFromCapabilities(probe: CapabilityProbeInput): Experie
     gpu.includes("apple m4");
 
   if (!isMobile && (isStrongDiscreteGpu || probe.cores >= 8)) {
-    return "high";
+    return {
+      tier: "high",
+      reason: `High tier (262,144 threads): ${probe.rendererName || "desktop GPU"}, ${probe.cores} cores.`,
+      canForceLowTier: true,
+    };
   }
   if (probe.cores >= 4) {
-    return "mid";
+    return {
+      tier: "mid",
+      reason: `Mid tier (65,536 threads): ${isMobile ? "mobile viewport" : "integrated GPU"}, ${probe.cores} cores.`,
+      canForceLowTier: true,
+    };
   }
-  return "low";
+  return {
+    tier: "low",
+    reason: `Low tier (16,384 threads): ${probe.cores} cores.`,
+    canForceLowTier: true,
+  };
 }
 
-export function detectInitialTier(): ExperienceTier {
+export function selectTierFromCapabilities(probe: CapabilityProbeInput): ExperienceTier {
+  return selectTierWithReason(probe).tier;
+}
+
+export function detectInitialTierWithReason(): TierSelectionResult {
   if (typeof window === "undefined") {
-    return "static";
+    return {
+      tier: "static",
+      reason: "Static mode: server render.",
+      canForceLowTier: false,
+    };
   }
   const reducedMotion =
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
-  if (reducedMotion) {
-    return "static";
-  }
 
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl2", { powerPreference: "high-performance" });
   if (!gl) {
-    return "static";
+    return selectTierWithReason({
+      reducedMotion,
+      webgl2: false,
+      floatTextures: false,
+      rendererName: "",
+      cores: navigator.hardwareConcurrency || 4,
+      viewportWidth: window.innerWidth || 1280,
+    });
   }
 
   const extFloat =
@@ -127,10 +185,9 @@ export function detectInitialTier(): ExperienceTier {
     rendererName = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
   }
 
-  // Clean up probe context immediately
   gl.getExtension("WEBGL_lose_context")?.loseContext();
 
-  return selectTierFromCapabilities({
+  return selectTierWithReason({
     reducedMotion,
     webgl2: true,
     floatTextures: extFloat,
@@ -138,6 +195,10 @@ export function detectInitialTier(): ExperienceTier {
     cores: navigator.hardwareConcurrency || 4,
     viewportWidth: window.innerWidth || 1280,
   });
+}
+
+export function detectInitialTier(): ExperienceTier {
+  return detectInitialTierWithReason().tier;
 }
 
 export interface AdaptiveDecision {

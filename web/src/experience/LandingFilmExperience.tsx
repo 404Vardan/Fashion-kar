@@ -7,31 +7,41 @@ import Lenis from "lenis";
 import { DevControlPanel } from "./DevControlPanel";
 import { ClothDataEngine, type EngineTelemetry } from "./engine";
 import { FallbackSequence } from "./FallbackSequence";
-import { detectInitialTier, type ExperienceTier } from "./tierSelector";
+import {
+  detectInitialTierWithReason,
+  type ExperienceTier,
+} from "./tierSelector";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface LandingFilmExperienceProps {
   onActChange?: (actIndex: number) => void;
+  onStaticChange?: (isStatic: boolean) => void;
 }
 
-export function LandingFilmExperience({ onActChange }: LandingFilmExperienceProps) {
+export function LandingFilmExperience({
+  onActChange,
+  onStaticChange,
+}: LandingFilmExperienceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ClothDataEngine | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const [tier, setTier] = useState<ExperienceTier>("low");
+  const [tierReason, setTierReason] = useState<string>("Detecting WebGL2 capability...");
+  const [canForceLowTier, setCanForceLowTier] = useState<boolean>(false);
   const [telemetry, setTelemetry] = useState<EngineTelemetry | null>(null);
 
-  useEffect(() => {
-    const detected = detectInitialTier();
-    setTier(detected);
-    if (detected === "static" || !canvasRef.current) {
-      return;
-    }
-
-    const engine = new ClothDataEngine(canvasRef.current, detected, (t) => {
-      setTelemetry(t);
-    });
+  function startWebGLSession(
+    selectedTier: Exclude<ExperienceTier, "static">,
+    reason: string
+  ) {
+    if (!canvasRef.current) return null;
+    const engine = new ClothDataEngine(
+      canvasRef.current,
+      selectedTier,
+      (t) => setTelemetry(t),
+      reason
+    );
     engineRef.current = engine;
 
     const lenis = new Lenis({
@@ -72,39 +82,80 @@ export function LandingFilmExperience({ onActChange }: LandingFilmExperienceProp
       engine.dispose();
       engineRef.current = null;
     };
-  }, [onActChange]);
+  }
+
+  useEffect(() => {
+    const detected = detectInitialTierWithReason();
+    setTier(detected.tier);
+    setTierReason(detected.reason);
+    setCanForceLowTier(detected.canForceLowTier);
+    onStaticChange?.(detected.tier === "static");
+
+    if (detected.tier === "static") {
+      return;
+    }
+
+    let cleanup: (() => void) | null = null;
+    const raf = requestAnimationFrame(() => {
+      if (detected.tier !== "static") {
+        cleanup = startWebGLSession(detected.tier, detected.reason);
+      }
+    });
+
+    return () => {
+      cancelAnimationFrame(raf);
+      cleanup?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleForceTier(next: ExperienceTier) {
+    const nextReason =
+      next === "static"
+        ? "Static mode: manually selected."
+        : `Manually forced ${next} tier.`;
     setTier(next);
+    setTierReason(nextReason);
+    onStaticChange?.(next === "static");
+
     if (next === "static") {
       engineRef.current?.dispose();
       engineRef.current = null;
       return;
     }
+
     if (engineRef.current) {
-      engineRef.current.setTier(next, false);
-    } else if (canvasRef.current) {
-      engineRef.current = new ClothDataEngine(canvasRef.current, next, (t) => {
-        setTelemetry(t);
+      engineRef.current.setTier(next, false, nextReason);
+    } else {
+      requestAnimationFrame(() => {
+        startWebGLSession(next, nextReason);
       });
     }
   }
 
   function handleJumpToAct(progress: number) {
-    const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const docHeight = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
     const targetY = docHeight * progress;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetY, { duration: 1.1 });
+      lenisRef.current.scrollTo(targetY, { duration: 1.0 });
     } else {
       window.scrollTo({ top: targetY, behavior: "smooth" });
     }
+    engineRef.current?.setProgress(progress);
   }
 
   return (
     <>
       {tier === "static" ? (
-        <div className="relative z-10 px-4 pt-16">
-          <FallbackSequence />
+        <div className="relative z-10 px-4 pt-20">
+          <FallbackSequence
+            reason={tierReason}
+            canForceLowTier={canForceLowTier}
+            onPlayLowTier={() => handleForceTier("low")}
+          />
         </div>
       ) : (
         <div
@@ -117,6 +168,7 @@ export function LandingFilmExperience({ onActChange }: LandingFilmExperienceProp
       <DevControlPanel
         telemetry={telemetry}
         activeTier={tier}
+        tierReason={tierReason}
         onSelectTier={handleForceTier}
         onJumpToAct={handleJumpToAct}
       />

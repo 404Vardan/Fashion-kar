@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ACTS } from "./actsData";
 import type { EngineTelemetry } from "./engine";
 import type { ExperienceTier } from "./tierSelector";
@@ -7,6 +8,7 @@ import type { ExperienceTier } from "./tierSelector";
 interface DevControlPanelProps {
   telemetry: EngineTelemetry | null;
   activeTier: ExperienceTier;
+  tierReason: string;
   onSelectTier: (tier: ExperienceTier) => void;
   onJumpToAct: (scrollProgress: number) => void;
 }
@@ -14,28 +16,41 @@ interface DevControlPanelProps {
 export function DevControlPanel({
   telemetry,
   activeTier,
+  tierReason,
   onSelectTier,
   onJumpToAct,
 }: DevControlPanelProps) {
-  if (process.env.NODE_ENV === "production") {
+  const [debugQuery, setDebugQuery] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setDebugQuery(new URLSearchParams(window.location.search).get("debug") === "1");
+    }
+  }, []);
+
+  if (process.env.NODE_ENV === "production" && !debugQuery) {
     return null;
   }
 
   return (
     <aside
       aria-label="3D Experience Developer Controls"
-      className="fixed bottom-4 right-4 z-50 w-72 rounded-2xl border border-[#F2EBDD]/20 bg-[#0B0E1A]/90 p-3.5 text-xs text-[#F2EBDD] shadow-2xl backdrop-blur-md"
+      className="fixed bottom-4 right-4 z-50 w-76 rounded-2xl border border-[#F2EBDD]/20 bg-[#0B0E1A]/92 p-3.5 text-xs text-[#F2EBDD] shadow-2xl backdrop-blur-md"
     >
       <div className="flex items-center justify-between border-b border-[#F2EBDD]/15 pb-2">
         <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[#D9A441]">
-          3D Dev Inspector
+          3D Debug ({activeTier})
         </span>
-        <span className="font-mono-tech text-[11px] text-[#F2EBDD]/80">
-          {telemetry ? `${telemetry.fps} fps · p95 ${telemetry.p95Ms}ms` : "static"}
+        <span className="font-mono-tech text-[10px] text-[#F2EBDD]/80">
+          GPU: {telemetry?.gpuTimeLabel ?? "not measured"}
         </span>
       </div>
 
-      <div className="mt-2 flex items-center justify-between font-mono-tech text-[11px] text-[#F2EBDD]/75">
+      <p className="font-mono-tech mt-2 text-[10px] leading-snug text-[#F2EBDD]/80">
+        {telemetry?.tierReason || tierReason}
+      </p>
+
+      <div className="mt-1.5 flex items-center justify-between font-mono-tech text-[10px] text-[#F2EBDD]/75">
         <span>Particles: {(telemetry?.particles ?? 0).toLocaleString()}</span>
         <span>DPR: {telemetry?.dpr ?? 1}</span>
       </div>
@@ -71,7 +86,7 @@ export function DevControlPanel({
             <button
               key={act.id}
               type="button"
-              onClick={() => onJumpToAct((act.scrollStart + act.scrollEnd) * 0.5)}
+              onClick={() => onJumpToAct(act.shotProgress)}
               className="min-h-[32px] rounded-lg border border-[#F2EBDD]/20 px-1.5 font-mono-tech text-[10px] text-[#F2EBDD]/85 hover:border-[#D9A441]"
             >
               {act.number} {act.title}

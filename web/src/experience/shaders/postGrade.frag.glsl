@@ -31,11 +31,17 @@ void main() {
   }
 
   vec3 bloomCol = texture2D(tBloom, vUv).rgb * uBloomStrength;
-  vec3 hdr = ground + sceneCol + bloomCol;
+  vec3 light = max(vec3(0.0), sceneCol + bloomCol);
 
-  // Filmic tone-mapping & single-pass colour grading
-  vec3 mapped = hdr / (hdr + vec3(1.0));
-  mapped = pow(mapped, vec3(0.95));
+  // Exponential tone-mapping (1 - exp(-x)) with chroma preservation so dense
+  // intersections asymptote to warm silk ivory and never clip to flat white.
+  float exposure = 1.95;
+  vec3 expMapped = vec3(1.0) - exp(-light * exposure);
+  float peak = max(max(light.r, light.g), max(light.b, 1e-4));
+  float peakMapped = 1.0 - exp(-peak * exposure);
+  vec3 chromaPreserved = (light / peak) * peakMapped;
+  vec3 silkLight = mix(expMapped, chromaPreserved, 0.65) * 0.94;
+  vec3 mapped = ground + silkLight * (vec3(1.0) - ground);
 
   // Subtle vignette preserving #0B0E1A edges
   float vig = smoothstep(0.95, 0.28, rDist);

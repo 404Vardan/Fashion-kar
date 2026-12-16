@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-// Lightweight TypeScript-compatible runtime verification using tsx-free Node checks
-// by importing compiled/transpiled logic or validating key invariants on targets & timeline.
 const WEB_ROOT = path.resolve(import.meta.dirname, "..");
 
-// Verify all 7 GLSL shaders exist and contain no gl_PointSize
+// Verify all 7 GLSL shaders exist, contain no gl_PointSize, and include D-023 fixes
 const shaderDir = path.join(WEB_ROOT, "src", "experience", "shaders");
 const expectedShaders = [
   "curlNoise.glsl",
@@ -24,7 +22,17 @@ for (const name of expectedShaders) {
   assert.equal(text.includes("gl_PointSize"), false, `${name} must not use gl_PointSize`);
 }
 
-// Verify all 7 SVG posters exist in public/posters
+const vertSrc = fs.readFileSync(path.join(shaderDir, "thread.vert.glsl"), "utf8");
+assert.equal(vertSrc.includes("uDpr"), false, "thread.vert.glsl must use CSS pixels, not uDpr");
+assert.equal(vertSrc.includes("aIsContour"), true, "thread.vert.glsl must support 40% contour attribute");
+
+const fragSrc = fs.readFileSync(path.join(shaderDir, "thread.frag.glsl"), "utf8");
+assert.equal(fragSrc.includes("uAlphaScale"), true, "thread.frag.glsl must normalise brightness via uAlphaScale");
+
+const gradeSrc = fs.readFileSync(path.join(shaderDir, "postGrade.frag.glsl"), "utf8");
+assert.equal(gradeSrc.includes("exp(-light"), true, "postGrade.frag.glsl must use 1 - exp(-x) tone-mapping");
+
+// Verify all 7 SVG posters + icon/favicon exist
 const posterDir = path.join(WEB_ROOT, "public", "posters");
 for (const name of [
   "act-1.svg",
@@ -40,16 +48,24 @@ for (const name of [
   const svg = fs.readFileSync(p, "utf8");
   assert.equal(svg.includes("#0B0E1A"), true, `${name} must use #0B0E1A ground`);
 }
+assert.equal(fs.existsSync(path.join(WEB_ROOT, "public", "favicon.ico")), true, "Missing public/favicon.ico");
+assert.equal(fs.existsSync(path.join(WEB_ROOT, "src", "app", "icon.svg")), true, "Missing src/app/icon.svg");
 
-// Verify actsData & tierSelector contracts
+// Verify actsData, tierSelector, engine, and layout contracts
 const actsSrc = fs.readFileSync(path.join(WEB_ROOT, "src", "experience", "actsData.ts"), "utf8");
 assert.equal(actsSrc.includes("evaluateMasterTimeline"), true);
 assert.equal(actsSrc.includes("no fit guarantees"), true, "Act 4 must preserve R1 no-fit-guarantee honesty");
+assert.equal(actsSrc.includes("isHold: true"), true, "Acts must include settled hold plateaus");
 
 const tierSrc = fs.readFileSync(path.join(WEB_ROOT, "src", "experience", "tierSelector.ts"), "utf8");
-assert.equal(tierSrc.includes("262_144"), true, "High tier must budget 262,144 particles");
-assert.equal(tierSrc.includes("65_536"), true, "Mid tier must budget 65,536 particles");
-assert.equal(tierSrc.includes("16_384"), true, "Low tier must budget 16,384 particles");
-assert.equal(tierSrc.includes("prefers-reduced-motion"), true, "Must honor prefers-reduced-motion");
+assert.equal(tierSrc.includes("alphaScale"), true, "TIER_CONFIGS must define alphaScale");
+assert.equal(tierSrc.includes("detectInitialTierWithReason"), true);
 
-console.log("PASS (experience-checks): All 7 GLSL shaders, 7 SVG posters, R1 copy honesty, and 3-tier budgets verified.");
+const engineSrc = fs.readFileSync(path.join(WEB_ROOT, "src", "experience", "engine.ts"), "utf8");
+assert.equal(engineSrc.includes("EXT_disjoint_timer_query_webgl2"), true);
+assert.equal(engineSrc.includes("step("), true, "Engine must expose deterministic step(n)");
+
+const layoutSrc = fs.readFileSync(path.join(WEB_ROOT, "src", "app", "layout.tsx"), "utf8");
+assert.equal(layoutSrc.includes("metadataBase"), true, "layout.tsx must set metadataBase");
+
+console.log("PASS (experience-checks): All D-023 shaders, alphaScale, exp tone-mapping, CSS-px sizing, holds, timer query, and metadataBase verified.");

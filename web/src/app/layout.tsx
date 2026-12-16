@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "Fashion Twin — Cloth Is Data",
   description:
     "Discover it. Style it. Try it. Wear it. Share it. Upload an outfit screenshot and match what you already own.",

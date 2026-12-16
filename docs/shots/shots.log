@@ -1,0 +1,38 @@
+DOM check PASS: h1=1, h2=5, debugPanel=visible
+[SHOT] high-act1-thread.png | particles=262144 | lit=17.92% | clipped=0% | contrast=14.67:1 | gpuTime=3.99 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act2-cloth.png | particles=262144 | lit=33.93% | clipped=0% | contrast=15.03:1 | gpuTime=3.42 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act3a-shirt.png | particles=262144 | lit=36.23% | clipped=0% | contrast=15.68:1 | gpuTime=5.39 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act3b-trousers.png | particles=262144 | lit=27.66% | clipped=0% | contrast=15.69:1 | gpuTime=16.81 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act3c-saree.png | particles=262144 | lit=25.1% | clipped=0% | contrast=15.68:1 | gpuTime=15.24 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act3d-jacket.png | particles=262144 | lit=23.97% | clipped=0% | contrast=15.69:1 | gpuTime=11.23 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act4-recognise.png | particles=262144 | lit=11.52% | clipped=0% | contrast=15.69:1 | gpuTime=10.97 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act5-twin.png | particles=262144 | lit=21.94% | clipped=0% | contrast=15.89:1 | gpuTime=6.14 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] high-act6-wear.png | particles=262144 | lit=18.39% | clipped=0% | contrast=15.72:1 | gpuTime=8.82 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act1-thread.png | particles=65536 | lit=29.34% | clipped=0% | contrast=13.86:1 | gpuTime=10.64 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act2-cloth.png | particles=65536 | lit=35.1% | clipped=0% | contrast=14.9:1 | gpuTime=2.39 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act3a-shirt.png | particles=65536 | lit=40.84% | clipped=0% | contrast=15.69:1 | gpuTime=2.56 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act3b-trousers.png | particles=65536 | lit=29.13% | clipped=0% | contrast=15.69:1 | gpuTime=3.66 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act3c-saree.png | particles=65536 | lit=28.71% | clipped=0% | contrast=15.69:1 | gpuTime=3.34 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act3d-jacket.png | particles=65536 | lit=29.61% | clipped=0% | contrast=15.69:1 | gpuTime=4.59 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act4-recognise.png | particles=65536 | lit=12.47% | clipped=0% | contrast=15.69:1 | gpuTime=3.75 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act5-twin.png | particles=65536 | lit=22.49% | clipped=0% | contrast=15.89:1 | gpuTime=1.90 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] mid-act6-wear.png | particles=65536 | lit=14.44% | clipped=0% | contrast=15.72:1 | gpuTime=5.14 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act1-thread.png | particles=16384 | lit=8.87% | clipped=0% | contrast=14.98:1 | gpuTime=2.21 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act2-cloth.png | particles=16384 | lit=12.15% | clipped=0% | contrast=15.54:1 | gpuTime=1.03 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act3a-shirt.png | particles=16384 | lit=13.07% | clipped=0% | contrast=15.69:1 | gpuTime=1.04 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act3b-trousers.png | particles=16384 | lit=11.14% | clipped=0% | contrast=15.69:1 | gpuTime=1.09 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act3c-saree.png | particles=16384 | lit=11.15% | clipped=0% | contrast=15.69:1 | gpuTime=0.95 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act3d-jacket.png | particles=16384 | lit=11.83% | clipped=0% | contrast=15.69:1 | gpuTime=1.14 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act4-recognise.png | particles=16384 | lit=6.22% | clipped=0% | contrast=15.69:1 | gpuTime=1.04 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act5-twin.png | particles=16384 | lit=10.79% | clipped=0% | contrast=15.89:1 | gpuTime=0.86 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] low-act6-wear.png | particles=16384 | lit=7.38% | clipped=0% | contrast=15.72:1 | gpuTime=1.12 ms (EXT_disjoint_timer_query_webgl2)
+[SHOT] static-act1-thread.png | mode=static | reason="Static mode: reduced-motion preference is enabled."
+[SHOT] static-act2-cloth.png | mode=static | reason="Static mode: reduced-motion preference is enabled."
+[SHOT] static-act3a-shirt.png | mode=static | reason="Static mode: reduced-motion preference is enabled."
+[SHOT] static-act4-recognise.png | mode=static | reason="Static mode: reduced-motion preference is enabled."
+[SHOT] static-act5-twin.png | mode=static | reason="Static mode: reduced-motion preference is enabled."
+[SHOT] static-act6-wear.png | mode=static | reason="Static mode: reduced-motion preference is enabled."
+[OPT-IN] "Play the animation" activated tier=low (16384 particles)
+[SHOT] mobile-mid-act3a-shirt.png | topLit=71.09% | bottomContrast=8.47:1
+[SHOT] mobile-mid-act5-twin.png | topLit=39.14% | bottomContrast=14.78:1
+ALL SHOTS PASSED: 35 PNGs written, 0 console errors, 0 HTTP 4xx/5xx.
