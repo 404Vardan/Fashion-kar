@@ -8,9 +8,12 @@
     "start": "next start",
     "lint": "next lint",
     "test:experience": "node scripts/test-experience.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "gen:api": "openapi-typescript ../api/openapi.json -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.1",
     "gsap": "^3.12.7",
     "lenis": "^1.2.3",
     "lucide-react": "^0.475.0",
@@ -25,6 +28,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@types/three": "^0.174.0",
+    "openapi-typescript": "^7.6.1",
     "playwright": "^1.59.1",
     "pngjs": "^7.0.0",
     "tailwindcss": "^4.0.14",

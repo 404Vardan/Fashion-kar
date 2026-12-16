@@ -1,0 +1,10 @@
+Servers started: MockSupabase(54321), FastAPI(8100), Next.js(3101)
+PASS: User A signed in + consents persisted in Supabase privacy_consents
+PASS: Real upload -> originals bucket -> /v1/garments/analyze -> cutout + embedding + UI card
+PASS: Tag edit (kurta / slim / USER) persisted across full browser reload
+PASS: Outfit Builder evaluated compatibility & saved outfit to Supabase
+PASS: Recreate result rendered at 360px
+PASS: All 8 app routes passed 360px overflow & >=44px touch-target audit
+PASS: 429 quota, 503 pause, and offline states verified visually
+PASS: User B sees 0 garments (cross-user RLS isolation verified)
+PASS: 0 console/page errors across entire E2E suite

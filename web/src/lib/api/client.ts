@@ -1,0 +1,131 @@
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { components, paths } from "./schema";
+
+export type GarmentAttributes = components["schemas"]["GarmentAttributes"];
+export type OutfitScoreResponse = components["schemas"]["OutfitScoreResponse"];
+export type InspirationResultResponse =
+  components["schemas"]["InspirationResultResponse"];
+export type JobStatusResponse = components["schemas"]["JobStatusResponse"];
+export type StylistSuggestResponse =
+  components["schemas"]["StylistSuggestResponse"];
+export type JobAcceptedResponse = components["schemas"]["JobAcceptedResponse"];
+
+type GarmentAnalyzeBody =
+  paths["/v1/garments/analyze"]["post"]["requestBody"]["content"]["application/json"];
+type InspirationCreateBody =
+  paths["/v1/inspirations"]["post"]["requestBody"]["content"]["application/json"];
+type OutfitScoreBody =
+  paths["/v1/outfits/score"]["post"]["requestBody"]["content"]["application/json"];
+type StylistSuggestBody =
+  paths["/v1/stylist/suggest"]["post"]["requestBody"]["content"]["application/json"];
+type DeleteDataBody =
+  paths["/v1/me/delete-data"]["post"]["requestBody"]["content"]["application/json"];
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 25000
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let authHeader: Record<string, string> = { "x-demo-user-id": "demo-user" };
+    if (typeof window !== "undefined") {
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) {
+          authHeader = { Authorization: `Bearer ${data.session.access_token}` };
+        }
+      }
+    }
+
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeader,
+        ...(init.headers || {}),
+      },
+    });
+    if (!res.ok) {
+      let detail = `Request failed (${res.status})`;
+      try {
+        const body = await res.json();
+        if (body?.detail) detail = String(body.detail);
+      } catch {
+        // ignore JSON parse error
+      }
+      throw new ApiError(res.status, detail);
+    }
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if ((err as Error).name === "AbortError") {
+      throw new ApiError(408, "Request timed out. Please retry.");
+    }
+    throw new ApiError(
+      0,
+      "Unable to reach Fashion Twin API. Check your connection or local server."
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const apiClient = {
+  health: () =>
+    apiFetch<
+      paths["/v1/health"]["get"]["responses"]["200"]["content"]["application/json"]
+    >("/v1/health"),
+
+  analyzeGarments: (body: GarmentAnalyzeBody) =>
+    apiFetch<JobAcceptedResponse>("/v1/garments/analyze", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  createInspiration: (body: InspirationCreateBody) =>
+    apiFetch<JobAcceptedResponse>("/v1/inspirations", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getInspirationResult: (inspirationId: string) =>
+    apiFetch<InspirationResultResponse>(
+      `/v1/inspirations/${encodeURIComponent(inspirationId)}/result`
+    ),
+
+  scoreOutfit: (body: OutfitScoreBody) =>
+    apiFetch<OutfitScoreResponse>("/v1/outfits/score", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  suggestStylist: (body: StylistSuggestBody) =>
+    apiFetch<StylistSuggestResponse>("/v1/stylist/suggest", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getJob: (jobId: string) =>
+    apiFetch<JobStatusResponse>(`/v1/jobs/${encodeURIComponent(jobId)}`),
+
+  deleteData: (body: DeleteDataBody) =>
+    apiFetch<JobAcceptedResponse>("/v1/me/delete-data", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};
