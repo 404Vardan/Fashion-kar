@@ -173,7 +173,7 @@ export function LandingFilmExperience({
       ) : (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#0B0E1A]"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#052B30]"
         >
           <canvas ref={canvasRef} className="h-full w-full block" />
         </div>

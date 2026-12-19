@@ -48,10 +48,10 @@ export function MatchSnapBurst({ onDone }: MatchSnapBurstProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative h-28 w-full overflow-hidden rounded-2xl border border-[#E4472B]/35 bg-[#0B0E1A]"
+      className="pointer-events-none relative h-28 w-full overflow-hidden rounded-2xl border border-[#E8317A]/35 bg-[#052B30]"
     >
       <canvas ref={canvasRef} className="h-full w-full block" />
-      <span className="font-mono-tech absolute bottom-2 right-3 text-[10px] uppercase tracking-widest text-[#E4472B]">
+      <span className="font-mono-tech absolute bottom-2 right-3 text-[10px] uppercase tracking-widest text-[#E8317A]">
         match locked
       </span>
     </div>

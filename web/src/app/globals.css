@@ -3,10 +3,10 @@
 :root {
   --bg-canvas: #faf8f5;
   --fg-ink: #18181b;
-  --ft-indigo: #0b0e1a;
-  --ft-ivory: #f2ebdd;
-  --ft-vermilion: #e4472b;
-  --ft-turmeric: #d9a441;
+  --ft-indigo: #052b30;
+  --ft-ivory: #f6ecdd;
+  --ft-vermilion: #e8317a;
+  --ft-turmeric: #f5a524;
   --font-editorial: "Cormorant Garamond", "Playfair Display", "Iowan Old Style",
     "Palatino Linotype", Georgia, serif;
   --font-mono-tech: "JetBrains Mono", "Cascadia Mono", ui-monospace,
@@ -32,12 +32,12 @@ body {
 /* ---------- Landing page ("Cloth Is Data") ---------- */
 
 .ft-landing {
-  --ink: #0b0e1a;
-  --vat: #18214a;
-  --silk: #f2ebdd;
-  --zari: #d9a441;
-  --sindoor: #e4472b;
-  --thread: #9a95a6;
+  --ink: #052b30;
+  --vat: #0b3f45;
+  --silk: #f6ecdd;
+  --zari: #f5a524;
+  --sindoor: #e8317a;
+  --thread: #9ec2bd;
   --font-editorial: var(--font-display), Georgia, serif;
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "ss01", "kern";
@@ -68,6 +68,30 @@ body {
     currentColor 0 1px,
     transparent 1px 4px
   );
+}
+
+/* Leheriya band: diagonal resist-dyed stripes in marigold, rani and silk */
+.ft-leheriya {
+  background-image: repeating-linear-gradient(
+    -38deg,
+    #f5a524 0 7px,
+    #e8317a 7px 15px,
+    #f6ecdd 15px 17px,
+    #a3154f 17px 25px,
+    #0b3f45 25px 28px
+  );
+}
+
+/* Bandhani: faint tie-dye dot grid over a colour block */
+.ft-bandhani {
+  background-image: radial-gradient(
+      circle at center,
+      rgba(246, 236, 221, 0.1) 0 1.6px,
+      transparent 2px
+    ),
+    radial-gradient(circle at center, rgba(246, 236, 221, 0.06) 0 1.2px, transparent 1.6px);
+  background-size: 22px 22px, 22px 22px;
+  background-position: 0 0, 11px 11px;
 }
 
 /* Hero headline: each line unspools left to right once, on load.

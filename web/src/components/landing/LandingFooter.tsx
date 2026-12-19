@@ -18,10 +18,11 @@ const STEPS = [
 /** Plain-language "how it works" close, in normal page flow after the film. */
 export function LandingFooter() {
   return (
-    <footer id="landing-footer" className="relative z-20 bg-[#0B0E1A] text-[#F2EBDD]">
-      {/* Woven edge where the film ends */}
-      <div aria-hidden="true" className="ft-warp h-3 w-full text-[#D9A441]/50" />
+    <footer id="landing-footer" className="relative z-20 text-[#F6ECDD]">
+      {/* Leheriya: diagonal tie-dye stripes where the film ends */}
+      <div aria-hidden="true" className="ft-leheriya h-7 w-full" />
 
+      <div className="ft-bandhani bg-[#A3154F]">
       <section
         aria-labelledby="how-it-works"
         className="mx-auto max-w-6xl px-6 pb-20 pt-20 md:px-12 md:pb-28 md:pt-28"
@@ -35,12 +36,12 @@ export function LandingFooter() {
 
         <ol className="mt-14 grid gap-x-10 gap-y-12 md:mt-20 md:grid-cols-3">
           {STEPS.map((step, idx) => (
-            <li key={step.title} className="border-t border-[#F2EBDD]/15 pt-6">
-              <span className="ft-display block text-[2.75rem] leading-none text-[#D9A441]">
+            <li key={step.title} className="border-t border-[#F6ECDD]/30 pt-6">
+              <span className="ft-display block text-[3.25rem] leading-none text-[#FFC24D]">
                 {idx + 1}
               </span>
               <p className="mt-5 text-lg font-semibold">{step.title}</p>
-              <p className="mt-2 max-w-[38ch] text-[15px] leading-relaxed text-[#F2EBDD]/72">
+              <p className="mt-2 max-w-[38ch] text-[15px] leading-relaxed text-[#F6ECDD]/90">
                 {step.body}
               </p>
             </li>
@@ -50,30 +51,31 @@ export function LandingFooter() {
         <div className="mt-16 flex flex-wrap items-center gap-3 md:mt-20">
           <Link
             href="/create/recreate"
-            className="inline-flex min-h-[48px] items-center rounded-full bg-[#E4472B] px-7 text-[15px] font-semibold text-[#F2EBDD] transition-colors hover:bg-[#cf3c22]"
+            className="inline-flex min-h-[48px] items-center rounded-full bg-[#F5A524] px-7 text-[15px] font-semibold text-[#2A0716] transition-colors hover:bg-[#FFC24D]"
           >
             Recreate a screenshot
           </Link>
           <Link
             href="/home"
-            className="inline-flex min-h-[48px] items-center rounded-full border border-[#F2EBDD]/30 px-7 text-[15px] font-semibold text-[#F2EBDD] transition-colors hover:border-[#F2EBDD]"
+            className="inline-flex min-h-[48px] items-center rounded-full border border-[#F6ECDD]/60 px-7 text-[15px] font-semibold text-[#F6ECDD] transition-colors hover:border-[#F6ECDD]"
           >
             Open your wardrobe
           </Link>
         </div>
       </section>
+      </div>
 
-      <div className="border-t border-[#F2EBDD]/10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 text-sm text-[#F2EBDD]/60 md:flex-row md:items-center md:justify-between md:px-12">
+      <div className="bg-[#052B30]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 text-sm text-[#9EC2BD] md:flex-row md:items-center md:justify-between md:px-12">
           <p className="max-w-[60ch] leading-relaxed">
             Closed beta for adults 18+. Your photos stay private to you, and you can delete
             your data at any time from your profile.
           </p>
           <nav aria-label="Footer" className="flex gap-6">
-            <Link href="/wardrobe" className="hover:text-[#F2EBDD]">
+            <Link href="/wardrobe" className="hover:text-[#F6ECDD]">
               Wardrobe
             </Link>
-            <Link href="/profile" className="hover:text-[#F2EBDD]">
+            <Link href="/profile" className="hover:text-[#F6ECDD]">
               Privacy and profile
             </Link>
           </nav>

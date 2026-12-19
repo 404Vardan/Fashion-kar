@@ -46,7 +46,7 @@ for (const name of [
   const p = path.join(posterDir, name);
   assert.equal(fs.existsSync(p), true, `Missing poster ${name}`);
   const svg = fs.readFileSync(p, "utf8");
-  assert.equal(svg.includes("#0B0E1A"), true, `${name} must use #0B0E1A ground`);
+  assert.equal(svg.includes("#052B30"), true, `${name} must use #052B30 ground`);
 }
 assert.equal(fs.existsSync(path.join(WEB_ROOT, "public", "favicon.ico")), true, "Missing public/favicon.ico");
 assert.equal(fs.existsSync(path.join(WEB_ROOT, "src", "app", "icon.svg")), true, "Missing src/app/icon.svg");
