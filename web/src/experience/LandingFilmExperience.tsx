@@ -18,11 +18,17 @@ gsap.registerPlugin(ScrollTrigger);
 interface LandingFilmExperienceProps {
   onActChange?: (actIndex: number) => void;
   onStaticChange?: (isStatic: boolean) => void;
+  /** Called on every scroll update with the master timeline progress (0–1). */
+  onProgress?: (progress: number) => void;
+  /** Receives a function that smoothly scrolls to a timeline progress. */
+  registerJump?: (jump: ((progress: number) => void) | null) => void;
 }
 
 export function LandingFilmExperience({
   onActChange,
   onStaticChange,
+  onProgress,
+  registerJump,
 }: LandingFilmExperienceProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ClothDataEngine | null>(null);
@@ -65,6 +71,7 @@ export function LandingFilmExperience({
     const syncTimeline = () => {
       const { progress, actIndex } = progressFromScroll();
       engine.setProgress(progress);
+      onProgress?.(progress);
       if (actIndex !== lastAct) {
         lastAct = actIndex;
         onActChange?.(actIndex);
@@ -80,8 +87,10 @@ export function LandingFilmExperience({
     (window as unknown as Record<string, unknown>).__FT_SCROLL_FOR_PROGRESS__ =
       scrollForProgress;
     syncTimeline();
+    registerJump?.((p) => lenis.scrollTo(scrollForProgress(p), { duration: 1.4 }));
 
     return () => {
+      registerJump?.(null);
       st.kill();
       delete (window as unknown as Record<string, unknown>).__FT_SCROLL_FOR_PROGRESS__;
       gsap.ticker.remove(tickerFn);
@@ -154,7 +163,7 @@ export function LandingFilmExperience({
   return (
     <>
       {tier === "static" ? (
-        <div className="relative z-10 px-4 pt-20">
+        <div className="relative z-10 px-6 pt-24 md:px-20">
           <FallbackSequence
             reason={tierReason}
             canForceLowTier={canForceLowTier}

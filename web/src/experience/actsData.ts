@@ -4,6 +4,8 @@ export interface ActDefinition {
   id: string;
   number: string;
   title: string;
+  /** Hindi name of the act, shown beside the English title. */
+  hindi: string;
   headline: string;
   subcopy: string;
   tags: string[];
@@ -18,9 +20,10 @@ export const ACTS: readonly ActDefinition[] = [
     id: "act-1-thread",
     number: "01",
     title: "Thread",
+    hindi: "धागा",
     headline: "Everything you wear begins as thread.",
     subcopy: "Raw silk filaments drifting in curl currents before form.",
-    tags: ["material: silk", "ground: #0B0E1A", "state: unbound"],
+    tags: ["Silk", "Cotton", "Zari"],
     poster: "/posters/act-1.svg",
     scrollStart: 0.0,
     scrollEnd: 0.14,
@@ -30,9 +33,10 @@ export const ACTS: readonly ActDefinition[] = [
     id: "act-2-cloth",
     number: "02",
     title: "Cloth",
+    hindi: "कपड़ा",
     headline: "Scroll, and it weaves.",
     subcopy: "Warp meets weft with ikat resist dots suspended in the weave.",
-    tags: ["weave: warp × weft", "motif: ikat", "accent: #D9A441"],
+    tags: ["Warp and weft", "Ikat resist dots"],
     poster: "/posters/act-2.svg",
     scrollStart: 0.14,
     scrollEnd: 0.27,
@@ -42,9 +46,10 @@ export const ACTS: readonly ActDefinition[] = [
     id: "act-3-garment",
     number: "03",
     title: "Garment",
+    hindi: "पोशाक",
     headline: "Cloth becomes what you own.",
     subcopy: "Western tailoring and Indian drape share one taxonomy.",
-    tags: ["slot: shirt → trousers → saree → jacket", "family: western | indian"],
+    tags: ["Shirt", "Trousers", "Saree", "Jacket"],
     poster: "/posters/act-3.svg",
     scrollStart: 0.27,
     scrollEnd: 0.58,
@@ -54,14 +59,11 @@ export const ACTS: readonly ActDefinition[] = [
     id: "act-4-recognise",
     number: "04",
     title: "Recognise",
+    hindi: "पहचान",
     headline: "See it anywhere. Find it in your wardrobe.",
     subcopy:
       "Upload a screenshot. Pieces split by slot and highlight exact or close matches you already own—no fit guarantees, just honest wardrobe matching.",
-    tags: [
-      "slot: top · match: 0.91 (exact)",
-      "slot: bottom · match: 0.84 (close)",
-      "slot: accessory · missing (Option C)",
-    ],
+    tags: ["Top: exact match, 91%", "Bottom: close match, 84%", "Accessory: missing"],
     poster: "/posters/act-4.svg",
     scrollStart: 0.58,
     scrollEnd: 0.74,
@@ -71,10 +73,11 @@ export const ACTS: readonly ActDefinition[] = [
     id: "act-5-twin",
     number: "05",
     title: "Twin",
+    hindi: "जोड़ी",
     headline: "Try the whole look.",
     subcopy:
       "Compare recreated combinations side by side—from everyday shirts to kurtas and sarees.",
-    tags: ["options: A exact · B alternative · C shop list", "compat: deterministic"],
+    tags: ["Option A: the exact look", "Option B: an alternative you own", "Option C: what to shop for"],
     poster: "/posters/act-5.svg",
     scrollStart: 0.74,
     scrollEnd: 0.90,
@@ -84,9 +87,10 @@ export const ACTS: readonly ActDefinition[] = [
     id: "act-6-wear",
     number: "06",
     title: "Wear",
+    hindi: "पहनो",
     headline: "Discover it. Style it. Try it. Wear it. Share it.",
     subcopy: "Open your digital wardrobe and recreate your first look in ~30 seconds.",
-    tags: ["release: R1", "privacy: private by default"],
+    tags: ["Closed beta, 18+", "Private by default"],
     poster: "/posters/act-6.svg",
     scrollStart: 0.90,
     scrollEnd: 1.0,

@@ -71,7 +71,7 @@ function readBoundaries(nodes: HTMLElement[]): number[] {
 
   // Fraction of the viewport above the copy's centre when its act is pinned.
   let copyCentre = 0.5;
-  const copy = nodes[0].querySelector<HTMLElement>("[data-act-copy]");
+  const copy = nodes[1].querySelector<HTMLElement>("[data-act-copy]");
   const pinned = copy?.parentElement;
   if (copy && pinned) {
     const c = copy.getBoundingClientRect();
@@ -88,7 +88,9 @@ function readBoundaries(nodes: HTMLElement[]): number[] {
     const b = Math.min(maxScroll, Math.max(bounds[i - 1], top - lead));
     bounds.push(b);
   }
-  bounds.push(maxScroll);
+  const last = nodes[nodes.length - 1].getBoundingClientRect();
+  const filmEnd = last.top + scrollY + last.height - vh;
+  bounds.push(Math.min(maxScroll, Math.max(bounds[bounds.length - 1], filmEnd)));
   return bounds;
 }
 
