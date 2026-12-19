@@ -96,7 +96,7 @@ function analyzePngRegion(pngBuffer, rect, isSubjectCheck) {
       : 0.004;
 
   // #F2EBDD relative luminance
-  const ivoryLum = relativeLuminance(242, 235, 221);
+  const ivoryLum = relativeLuminance(246, 236, 221);
   const contrastRatio = (ivoryLum + 0.05) / (meanBgLum + 0.05);
 
   return {

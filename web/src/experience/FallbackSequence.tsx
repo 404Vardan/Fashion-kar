@@ -36,14 +36,14 @@ export function FallbackSequence({
       {reason && (
         <div
           role="status"
-          className="mx-auto mb-6 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-y border-[#F2EBDD]/15 px-1 py-3 text-[14px] text-[#F2EBDD]/75 md:px-0"
+          className="mx-auto mb-6 flex max-w-6xl flex-wrap items-center justify-between gap-3 border-y border-[#F6ECDD]/15 px-1 py-3 text-[14px] text-[#F6ECDD]/75 md:px-0"
         >
           <span>{friendlyReason(reason)}</span>
           {canForceLowTier && onPlayLowTier && (
             <button
               type="button"
               onClick={onPlayLowTier}
-              className="inline-flex min-h-[44px] items-center rounded-full border border-[#E4472B] px-5 text-[14px] font-semibold text-[#F2EBDD] transition-colors hover:bg-[#E4472B]"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-[#E8317A] px-5 text-[14px] font-semibold text-[#F6ECDD] transition-colors hover:bg-[#C81E63]"
             >
               Play the animation
             </button>
@@ -56,7 +56,7 @@ export function FallbackSequence({
           key={act.id}
           id={act.id}
           aria-label={`${act.title}: ${act.headline}`}
-          className="mx-auto max-w-6xl border-b border-[#F2EBDD]/10 py-14 last:border-b-0 md:py-20"
+          className="mx-auto max-w-6xl border-b border-[#F6ECDD]/10 py-14 last:border-b-0 md:py-20"
         >
           <div
             className={`grid gap-10 md:grid-cols-[1.05fr_1fr] md:items-center ${
@@ -64,34 +64,34 @@ export function FallbackSequence({
             }`}
           >
             <div className="space-y-5">
-              <p className="flex items-baseline gap-3 text-[15px] text-[#F2EBDD]/75">
-                <span className="ft-display text-[22px] text-[#D9A441]">{act.hindi}</span>
+              <p className="flex items-baseline gap-3 text-[15px] text-[#F6ECDD]/75">
+                <span className="ft-display text-[22px] text-[#F5A524]">{act.hindi}</span>
                 <span>{act.title}</span>
               </p>
               {idx === 0 && !compact ? (
-                <h1 className="font-editorial text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.98] text-[#F2EBDD]">
+                <h1 className="font-editorial text-[clamp(2.6rem,6vw,5.2rem)] leading-[0.98] text-[#F6ECDD]">
                   {act.headline}
                 </h1>
               ) : (
-                <h2 className="font-editorial text-[clamp(2.2rem,4.4vw,3.8rem)] leading-[1.02] text-[#F2EBDD]">
+                <h2 className="font-editorial text-[clamp(2.2rem,4.4vw,3.8rem)] leading-[1.02] text-[#F6ECDD]">
                   {act.headline}
                 </h2>
               )}
-              <p className="max-w-[44ch] text-[16px] leading-relaxed text-[#F2EBDD]/85">
+              <p className="max-w-[44ch] text-[16px] leading-relaxed text-[#F6ECDD]/85">
                 {act.subcopy}
               </p>
-              <p className="text-[15px] text-[#F2EBDD]/60">{act.tags.join(", ")}</p>
+              <p className="text-[15px] text-[#F6ECDD]/60">{act.tags.join(", ")}</p>
               {act.number === "06" && (
                 <div className="flex flex-wrap gap-3 pt-2">
                   <Link
                     href="/create/recreate"
-                    className="inline-flex min-h-[48px] items-center rounded-full bg-[#E4472B] px-7 text-[15px] font-semibold text-[#F2EBDD]"
+                    className="inline-flex min-h-[48px] items-center rounded-full bg-[#C81E63] px-7 text-[15px] font-semibold text-[#F6ECDD]"
                   >
                     Recreate a screenshot
                   </Link>
                   <Link
                     href="/home"
-                    className="inline-flex min-h-[48px] items-center rounded-full border border-[#F2EBDD]/30 px-7 text-[15px] font-semibold text-[#F2EBDD]"
+                    className="inline-flex min-h-[48px] items-center rounded-full border border-[#F6ECDD]/30 px-7 text-[15px] font-semibold text-[#F6ECDD]"
                   >
                     Open your wardrobe
                   </Link>

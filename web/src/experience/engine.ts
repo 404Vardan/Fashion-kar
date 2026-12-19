@@ -113,7 +113,7 @@ export class ClothDataEngine {
       powerPreference: "high-performance",
       alpha: false,
     });
-    this.renderer.setClearColor(new THREE.Color("#0B0E1A"), 1);
+    this.renderer.setClearColor(new THREE.Color("#052B30"), 1);
     this.renderer.setPixelRatio(this.dpr);
 
     const gl = this.renderer.getContext() as WebGL2RenderingContext;

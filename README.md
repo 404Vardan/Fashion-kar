@@ -7,7 +7,7 @@ This repository showcases the **6-act scroll-driven WebGL2 GPGPU particle film**
 ## What Is Included
 
 1. **6-Act GPGPU Silk-Thread Film (`web/src/experience/`):**
-   - Custom GLSL ES shaders (`curlNoise`, ping-pong `simVel`/`simPos`, oriented silk filament quads `thread.vert`/`thread.frag`, ikat/bandhani weave, near-cloth depth of field, bloom, and `1 - exp(-x)` single-pass colour grading on `#0B0E1A`).
+   - Custom GLSL ES shaders (`curlNoise`, ping-pong `simVel`/`simPos`, oriented silk filament quads `thread.vert`/`thread.frag`, ikat/bandhani weave, near-cloth depth of field, bloom, and `1 - exp(-x)` single-pass colour grading on `#052B30`).
    - Adaptive runtime tiers: **High** (`262,144` threads), **Mid** (`65,536` threads), **Low** (`16,384` threads), and **Static** SVG poster fallback (`prefers-reduced-motion` / no WebGL2).
    - Scroll choreography driven by `Lenis` + `GSAP ScrollTrigger`, with deterministic Playwright verification (`npm run shots`) in `docs/3d-experience.md`, `docs/3d-performance-report.md`, and `docs/shots/`.
 2. **R1 Mobile-First PWA (`web/src/app/(app)/`):**

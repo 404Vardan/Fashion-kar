@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
-  <rect width="1200" height="630" fill="#0B0E1A"/>
-  <g stroke="#F2EBDD" stroke-opacity="0.4" stroke-width="1.2">
+  <rect width="1200" height="630" fill="#052B30"/>
+  <g stroke="#F6ECDD" stroke-opacity="0.4" stroke-width="1.2">
     <path d="M-40 420 C 260 280, 520 520, 820 340 S 1080 220, 1240 310"/>
-    <path d="M-40 445 C 280 305, 540 540, 840 365 S 1090 250, 1240 335" stroke="#D9A441" stroke-opacity="0.45"/>
+    <path d="M-40 445 C 280 305, 540 540, 840 365 S 1090 250, 1240 335" stroke="#F5A524" stroke-opacity="0.45"/>
   </g>
-  <circle cx="960" cy="260" r="120" stroke="#F2EBDD" stroke-opacity="0.55" stroke-width="1.5"/>
-  <circle cx="1045" cy="175" r="7" fill="#E4472B"/>
-  <text x="90" y="250" fill="#F2EBDD" font-family="Georgia, serif" font-size="76" letter-spacing="-1">Cloth Is Data.</text>
-  <text x="92" y="305" fill="#F2EBDD" fill-opacity="0.75" font-family="monospace" font-size="22" letter-spacing="3">FASHION TWIN · DISCOVER · MATCH · WEAR</text>
+  <circle cx="960" cy="260" r="120" stroke="#F6ECDD" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="1045" cy="175" r="7" fill="#E8317A"/>
+  <text x="90" y="250" fill="#F6ECDD" font-family="Georgia, serif" font-size="76" letter-spacing="-1">Cloth Is Data.</text>
+  <text x="92" y="305" fill="#F6ECDD" fill-opacity="0.75" font-family="monospace" font-size="22" letter-spacing="3">FASHION TWIN · DISCOVER · MATCH · WEAR</text>
 </svg>

@@ -14,8 +14,8 @@ float hash12(vec2 p) {
 }
 
 void main() {
-  // Deep indigo-black ground #0B0E1A
-  vec3 ground = vec3(0.043, 0.055, 0.102);
+  // Peacock night ground #052B30
+  vec3 ground = vec3(0.020, 0.169, 0.188);
 
   vec2 centered = vUv - 0.5;
   float rDist = length(centered);
@@ -43,7 +43,7 @@ void main() {
   vec3 silkLight = mix(expMapped, chromaPreserved, 0.65) * 0.94;
   vec3 mapped = ground + silkLight * (vec3(1.0) - ground);
 
-  // Subtle vignette preserving #0B0E1A edges
+  // Subtle vignette preserving #052B30 edges
   float vig = smoothstep(0.95, 0.28, rDist);
   mapped = mix(ground * 0.92, mapped, 0.35 + 0.65 * vig);
 

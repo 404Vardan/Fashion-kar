@@ -19,10 +19,10 @@ void main() {
   float filament = along * across;
   if (filament < 0.01) discard;
 
-  // Palette: ivory silk #F2EBDD, turmeric #D9A441, vermilion #E4472B
-  vec3 ivory = vec3(0.949, 0.922, 0.867);
-  vec3 turmeric = vec3(0.851, 0.643, 0.255);
-  vec3 vermilion = vec3(0.894, 0.278, 0.169);
+  // Palette: kora silk #F6ECDD, marigold #F5A524, rani pink #E8317A
+  vec3 ivory = vec3(0.965, 0.925, 0.867);
+  vec3 turmeric = vec3(0.961, 0.647, 0.141);
+  vec3 vermilion = vec3(0.910, 0.192, 0.478);
 
   vec3 col = ivory * (0.78 + 0.28 * fract(vSeed * 13.7));
 

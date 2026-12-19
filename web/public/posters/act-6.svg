@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none">
-  <rect width="1200" height="800" fill="#0B0E1A"/>
-  <g stroke="#F2EBDD" stroke-opacity="0.72">
+  <rect width="1200" height="800" fill="#052B30"/>
+  <g stroke="#F6ECDD" stroke-opacity="0.72">
     <circle cx="600" cy="400" r="210" stroke-width="1.5"/>
     <circle cx="600" cy="400" r="196" stroke-width="0.9" stroke-opacity="0.45"/>
     <circle cx="600" cy="400" r="224" stroke-width="0.8" stroke-opacity="0.35"/>
   </g>
-  <circle cx="748" cy="252" r="6" fill="#E4472B"/>
+  <circle cx="748" cy="252" r="6" fill="#E8317A"/>
 </svg>
