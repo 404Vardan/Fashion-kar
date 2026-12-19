@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ACTS } from "@/experience/actsData";
+import { actSectionHeightVh } from "@/experience/scrollMap";
 
 const LandingFilmExperience = dynamic(
   () =>
@@ -25,6 +26,28 @@ export default function MarketingLandingPage() {
     });
     return () => cancelAnimationFrame(id);
   }, []);
+
+  // Static fallback has no scroll timeline: track the act in view for the header label
+  useEffect(() => {
+    if (!isStatic) return;
+    const sections = ACTS.map((a) => document.getElementById(a.id)).filter(
+      (n): n is HTMLElement => Boolean(n)
+    );
+    if (sections.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idx = ACTS.findIndex((a) => a.id === entry.target.id);
+            if (idx >= 0) setActiveAct(idx);
+          }
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" }
+    );
+    sections.forEach((n) => observer.observe(n));
+    return () => observer.disconnect();
+  }, [isStatic]);
 
   return (
     <div className="relative min-h-screen bg-[#0B0E1A] text-[#F2EBDD] selection:bg-[#E4472B] selection:text-[#F2EBDD]">
@@ -94,9 +117,11 @@ export default function MarketingLandingPage() {
               key={act.id}
               id={act.id}
               aria-label={`Act ${act.number}: ${act.title}`}
-              className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-end px-6 pb-10 pt-24 md:justify-center md:px-12"
+              className="relative"
+              style={{ height: `${actSectionHeightVh(idx)}svh` }}
             >
-              <div className="max-w-lg space-y-4 md:w-[46%] md:py-10">
+              <div className="sticky top-0 mx-auto flex h-[100svh] max-w-6xl flex-col justify-end px-6 pb-10 pt-24 md:justify-center md:px-12">
+              <div data-act-copy className="max-w-lg space-y-4 md:w-[46%] md:py-10">
                 <p className="font-mono-tech text-xs uppercase tracking-[0.24em] text-[#D9A441]">
                   Act {act.number} · {act.title}
                 </p>
@@ -145,6 +170,7 @@ export default function MarketingLandingPage() {
                     </Link>
                   </div>
                 )}
+              </div>
               </div>
             </section>
           ))}

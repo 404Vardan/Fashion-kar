@@ -1,6 +1,22 @@
 import Link from "next/link";
 import { ACTS } from "./actsData";
 
+/** Turn the tier selector's diagnostic reason into plain visitor-facing copy. */
+function friendlyReason(reason: string): string {
+  const r = reason.toLowerCase();
+  if (r.includes("reduced-motion")) {
+    return "Showing the still version because your device asks for reduced motion.";
+  }
+  if (r.includes("software") || r.includes("hardware acceleration")) {
+    return "Showing the still version because hardware acceleration is off in this browser.";
+  }
+  if (r.includes("webgl") || r.includes("floating-point")) {
+    return "Showing the still version because this browser can't run the 3D film.";
+  }
+  if (r.includes("manually")) return "Showing the still version.";
+  return reason;
+}
+
 interface FallbackSequenceProps {
   compact?: boolean;
   reason?: string;
@@ -22,7 +38,7 @@ export function FallbackSequence({
           role="status"
           className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2EBDD]/20 bg-[#0B0E1A]/95 px-5 py-3 text-xs text-[#F2EBDD]/85"
         >
-          <span className="font-mono-tech">{reason}</span>
+          <span className="font-mono-tech">{friendlyReason(reason)}</span>
           {canForceLowTier && onPlayLowTier && (
             <button
               type="button"
@@ -75,13 +91,13 @@ export function FallbackSequence({
                     href="/create/recreate"
                     className="inline-flex min-h-[44px] items-center rounded-full bg-[#E4472B] px-6 text-sm font-semibold text-[#F2EBDD]"
                   >
-                    Recreate a Look
+                    Recreate a Screenshot
                   </Link>
                   <Link
                     href="/home"
                     className="inline-flex min-h-[44px] items-center rounded-full border border-[#F2EBDD]/30 px-6 text-sm font-semibold text-[#F2EBDD]"
                   >
-                    Open Wardrobe App
+                    Enter Digital Wardrobe
                   </Link>
                 </div>
               )}
