@@ -7,6 +7,7 @@ import Lenis from "lenis";
 import { DevControlPanel } from "./DevControlPanel";
 import { ClothDataEngine, type EngineTelemetry } from "./engine";
 import { FallbackSequence } from "./FallbackSequence";
+import { progressFromScroll, scrollForProgress } from "./scrollMap";
 import {
   detectInitialTierWithReason,
   type ExperienceTier,
@@ -60,22 +61,29 @@ export function LandingFilmExperience({
     gsap.ticker.lagSmoothing(0);
 
     const container = document.getElementById("cloth-film-timeline");
+    let lastAct = -1;
+    const syncTimeline = () => {
+      const { progress, actIndex } = progressFromScroll();
+      engine.setProgress(progress);
+      if (actIndex !== lastAct) {
+        lastAct = actIndex;
+        onActChange?.(actIndex);
+      }
+    };
     const st = ScrollTrigger.create({
       trigger: container || document.body,
       start: "top top",
       end: "bottom bottom",
-      scrub: true,
-      onUpdate: (self) => {
-        engine.setProgress(self.progress);
-        if (onActChange) {
-          const idx = Math.min(5, Math.floor(self.progress * 6));
-          onActChange(idx);
-        }
-      },
+      onUpdate: syncTimeline,
+      onRefresh: syncTimeline,
     });
+    (window as unknown as Record<string, unknown>).__FT_SCROLL_FOR_PROGRESS__ =
+      scrollForProgress;
+    syncTimeline();
 
     return () => {
       st.kill();
+      delete (window as unknown as Record<string, unknown>).__FT_SCROLL_FOR_PROGRESS__;
       gsap.ticker.remove(tickerFn);
       lenis.destroy();
       lenisRef.current = null;
@@ -134,11 +142,7 @@ export function LandingFilmExperience({
   }
 
   function handleJumpToAct(progress: number) {
-    const docHeight = Math.max(
-      1,
-      document.documentElement.scrollHeight - window.innerHeight
-    );
-    const targetY = docHeight * progress;
+    const targetY = scrollForProgress(progress);
     if (lenisRef.current) {
       lenisRef.current.scrollTo(targetY, { duration: 1.0 });
     } else {

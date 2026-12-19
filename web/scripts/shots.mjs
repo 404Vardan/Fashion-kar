@@ -182,7 +182,8 @@ async function main() {
         await page.evaluate(
           ({ progress, scrollFraction }) => {
             const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-            window.scrollTo(0, Math.round(maxScroll * scrollFraction));
+            const toY = window.__FT_SCROLL_FOR_PROGRESS__;
+            window.scrollTo(0, Math.round(toY ? toY(progress) : maxScroll * scrollFraction));
             window.__FT_3D_BENCH__.setProgress(progress);
             return window.__FT_3D_BENCH__.step(120, 1 / 60);
           },
@@ -294,7 +295,8 @@ async function main() {
       await mPage.evaluate(
         ({ progress, scrollFraction }) => {
           const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-          window.scrollTo(0, Math.round(maxScroll * scrollFraction));
+          const toY = window.__FT_SCROLL_FOR_PROGRESS__;
+          window.scrollTo(0, Math.round(toY ? toY(progress) : maxScroll * scrollFraction));
           window.__FT_3D_BENCH__.setProgress(progress);
           return window.__FT_3D_BENCH__.step(120, 1 / 60);
         },
