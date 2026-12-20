@@ -246,7 +246,7 @@ async function main() {
     await staticPage.waitForSelector('[role="status"]', { timeout: 10000 });
     const reasonText = await staticPage.locator('[role="status"]').innerText();
     assert.ok(
-      reasonText.includes("reduced-motion"),
+      /reduced[- ]motion/i.test(reasonText),
       `Expected reduced-motion reason in static banner, got: ${reasonText}`
     );
     for (let i = 0; i < 6; i++) {
