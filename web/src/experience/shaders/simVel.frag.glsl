@@ -8,6 +8,8 @@ uniform float uClothWave;
 uniform float uFigureYaw;
 uniform float uScanY;
 uniform float uSnapImpulse;
+uniform vec3 uPointer;
+uniform float uPointerStrength;
 
 $CURL_NOISE$
 
@@ -54,6 +56,17 @@ void main() {
   float scanDelta = abs(posData.y - uScanY);
   float flash = smoothstep(0.32, 0.0, scanDelta) * matchMask * uSnapImpulse;
   force += toTarget * (flash * 14.0);
+
+  // Pointer: threads part around the cursor and swirl past it like silk in a breeze
+  if (uPointerStrength > 0.001) {
+    vec2 away = posData.xy - uPointer.xy;
+    float dist2 = dot(away, away);
+    float influence = exp(-dist2 / 0.12) * uPointerStrength;
+    vec2 dir = away / max(sqrt(dist2), 1e-3);
+    vec2 swirl = vec2(-dir.y, dir.x);
+    force.xy += (dir * 9.0 + swirl * 4.5) * influence;
+    force.z += 2.0 * influence;
+  }
 
   vec3 vel = velData.xyz + (force - velData.xyz * damping) * uDt;
   float nextFlash = max(velData.w * exp(-uDt * 2.5), flash);

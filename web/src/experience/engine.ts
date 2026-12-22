@@ -47,6 +47,12 @@ export class ClothDataEngine {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
+  private pointerNdc = new THREE.Vector2(0, 0);
+  private pointerActive = false;
+  private pointerMovedAt = 0;
+  private pointerStrength = 0;
+  private pointerRay = new THREE.Raycaster();
+  private pointerPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 
   private gpuCompute: GPUComputationRenderer | null = null;
   private posVar: ReturnType<GPUComputationRenderer["addVariable"]> | null = null;
@@ -135,6 +141,8 @@ export class ClothDataEngine {
     this.handleResize();
 
     window.addEventListener("resize", this.handleResize);
+    window.addEventListener("pointermove", this.handlePointerMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", this.handlePointerLeave);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
     if ("IntersectionObserver" in window) {
       this.observer = new IntersectionObserver(
@@ -281,6 +289,8 @@ export class ClothDataEngine {
       uFigureYaw: { value: tl.figureYaw },
       uScanY: { value: tl.scanY },
       uSnapImpulse: { value: tl.snapImpulse },
+      uPointer: { value: new THREE.Vector3(0, 0, 0) },
+      uPointerStrength: { value: 0 },
     });
     Object.assign(this.posVar.material.uniforms, {
       uDt: { value: 0.016 },
@@ -384,6 +394,24 @@ export class ClothDataEngine {
     }
   }
 
+  private handlePointerMove = (e: PointerEvent): void => {
+    this.pointerNdc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    this.pointerActive = true;
+    this.pointerMovedAt = performance.now();
+  };
+
+  private handlePointerLeave = (): void => {
+    this.pointerActive = false;
+  };
+
+  /** Projects the cursor onto the z = 0 plane the garments sit on. */
+  private pointerToWorld(out: THREE.Vector3): void {
+    this.pointerRay.setFromCamera(this.pointerNdc, this.camera);
+    if (!this.pointerRay.ray.intersectPlane(this.pointerPlane, out)) {
+      out.set(999, 999, 0);
+    }
+  }
+
   private handleResize = (): void => {
     if (this.disposed) return;
     const rect = this.canvas.parentElement?.getBoundingClientRect();
@@ -397,8 +425,8 @@ export class ClothDataEngine {
       // Place 3D subject cleanly in the top half above the mobile bottom text scrim
       this.camera.setViewOffset(w, h, 0, Math.round(h * 0.21), w, h);
     } else {
-      // Offset 3D subject cleanly to the right half away from left editorial headlines
-      this.camera.setViewOffset(w, h, -Math.round(w * 0.22), 0, w, h);
+      // Subject centred: the editorial type is composed around and over it
+      this.camera.clearViewOffset();
     }
     this.camera.updateProjectionMatrix();
     this.rebuildRenderTargets(w, h);
@@ -526,6 +554,14 @@ export class ClothDataEngine {
       vu.uFigureYaw.value = tl.figureYaw;
       vu.uScanY.value = tl.scanY;
       vu.uSnapImpulse.value = tl.snapImpulse;
+      // Pointer strength eases in while the cursor moves and fades out when it rests
+      const sinceMove = performance.now() - this.pointerMovedAt;
+      const targetStrength = this.pointerActive && sinceMove < 900 ? 1 : 0;
+      this.pointerStrength += (targetStrength - this.pointerStrength) * Math.min(1, dt * 4);
+      vu.uPointerStrength.value = this.deterministic ? 0 : this.pointerStrength;
+      if (this.pointerStrength > 0.001) {
+        this.pointerToWorld(vu.uPointer.value as THREE.Vector3);
+      }
       this.posVar.material.uniforms.uDt.value = dt;
 
       this.gpuCompute.compute();
@@ -647,6 +683,8 @@ export class ClothDataEngine {
       this.rafId = null;
     }
     window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("pointermove", this.handlePointerMove);
+    document.documentElement.removeEventListener("pointerleave", this.handlePointerLeave);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     this.observer?.disconnect();
 
