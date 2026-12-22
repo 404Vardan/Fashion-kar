@@ -144,6 +144,7 @@ Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app
 | `npm run build` | Production build, then checks that the app shell contains no Three.js. |
 | `npm run test:experience` | Checks shaders, tiers, timeline holds and posters. |
 | `npm run shots` | Renders every act on every tier with Playwright into `docs/shots/`. |
+| `npm run verify:e2e` | Live Supabase check: sign in and consent, upload a garment, edit a tag that survives a refresh, then confirm a second user sees none of it. Needs two test accounts in `TEST_USER_A_EMAIL`/`TEST_USER_A_PASSWORD` and `TEST_USER_B_EMAIL`/`TEST_USER_B_PASSWORD`, listed in `VERIFY_ALLOWED_EMAILS`, and the app running. |
 
 ```text
 web/
