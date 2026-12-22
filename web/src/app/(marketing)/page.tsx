@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { Selvedge } from "@/components/landing/Selvedge";
 import { ACTS, type ActDefinition } from "@/experience/actsData";
@@ -18,6 +18,11 @@ const LandingFilmExperience = dynamic(
 
 /** Timeline progress at which each Act 3 garment takes over (shirt, trousers, saree, jacket). */
 const GARMENT_STARTS = [0.27, 0.345, 0.4225, 0.4975] as const;
+const GARMENTS = ["Shirt", "Trousers", "Saree", "Jacket"] as const;
+const HERO_WORDS = ["fit.", "look.", "saree.", "cargos.", "kurta.", "sneakers."] as const;
+const VERBS = ["Discover it.", "Style it.", "Try it.", "Wear it.", "Share it."] as const;
+const MATERIALS_A = ["Silk", "Denim", "Khadi", "Linen", "Chanderi", "Jersey", "Organza"];
+const MATERIALS_B = ["Cotton", "Velvet", "Ikat", "Bandhani", "Tweed", "Satin", "Zari"];
 
 function garmentIndexFor(progress: number): number {
   let idx = 0;
@@ -27,8 +32,19 @@ function garmentIndexFor(progress: number): number {
   return idx;
 }
 
+function verbIndexFor(progress: number): number {
+  const act = ACTS[5];
+  const local = (progress - act.scrollStart) / (act.scrollEnd - act.scrollStart);
+  return Math.max(0, Math.min(VERBS.length - 1, Math.floor(local * VERBS.length * 1.15)));
+}
+
 function setProgressVar(progress: number) {
   document.documentElement.style.setProperty("--ft-p", progress.toFixed(4));
+}
+
+/** Local reveal (0 to 1) of an element inside an act, from the act's --l. */
+function reveal(from: number, length = 0.16): string {
+  return `clamp(0, calc((var(--l) - ${from}) / ${length}), 1)`;
 }
 
 export default function MarketingLandingPage() {
@@ -36,6 +52,7 @@ export default function MarketingLandingPage() {
   const [activeAct, setActiveAct] = useState(0);
   const [isStatic, setIsStatic] = useState(false);
   const [garment, setGarment] = useState(0);
+  const [verb, setVerb] = useState(0);
   const [filmEnded, setFilmEnded] = useState(false);
   const [headerOnFooter, setHeaderOnFooter] = useState(false);
   const jumpRef = useRef<((progress: number) => void) | null>(null);
@@ -52,6 +69,7 @@ export default function MarketingLandingPage() {
   const handleProgress = useCallback((progress: number) => {
     setProgressVar(progress);
     setGarment(garmentIndexFor(progress));
+    setVerb(verbIndexFor(progress));
   }, []);
 
   const registerJump = useCallback((jump: ((progress: number) => void) | null) => {
@@ -81,23 +99,22 @@ export default function MarketingLandingPage() {
     return () => observer.disconnect();
   }, [isStatic]);
 
-  // Hide the chapter rail once the footer takes over the screen
+  // Hide the chapter rail once the footer takes over; tint the header over it
   useEffect(() => {
     const footer = document.getElementById("landing-footer");
     if (!footer) return;
-    const observer = new IntersectionObserver(
+    const railObserver = new IntersectionObserver(
       ([entry]) => setFilmEnded(entry.isIntersecting),
       { rootMargin: "0px 0px -40% 0px" }
     );
-    // Separate line at the very top: tint the header only once it sits over the footer
     const headerObserver = new IntersectionObserver(
       ([entry]) => setHeaderOnFooter(entry.isIntersecting),
       { rootMargin: "0px 0px -92% 0px" }
     );
-    observer.observe(footer);
+    railObserver.observe(footer);
     headerObserver.observe(footer);
     return () => {
-      observer.disconnect();
+      railObserver.disconnect();
       headerObserver.disconnect();
     };
   }, []);
@@ -112,7 +129,7 @@ export default function MarketingLandingPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#052B30] text-[#F6ECDD] selection:bg-[#F5A524] selection:text-[#052B30]">
+    <div className="relative min-h-screen overflow-x-clip bg-[#052B30] text-[#F6ECDD] selection:bg-[#F5A524] selection:text-[#052B30]">
       {/* Pre-3D instant first paint backdrop */}
       {!mount3D && (
         <div
@@ -134,10 +151,10 @@ export default function MarketingLandingPage() {
 
       <header
         className={`fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-gradient-to-b to-transparent px-5 pb-6 pt-4 md:px-10 md:pt-6 ${
-          headerOnFooter ? "from-[#A3154F] via-[#A3154F]/80" : "from-[#052B30] via-[#052B30]/80"
+          headerOnFooter ? "from-[#A3154F] via-[#A3154F]/80" : "from-[#052B30] via-[#052B30]/70"
         }`}
       >
-        <Link href="/" className="group flex items-baseline gap-2.5" aria-label="Fashion Twin home">
+        <Link href="/" className="flex items-baseline gap-2.5" aria-label="Fashion Twin home">
           <span className="ft-display text-[22px] leading-none text-[#F6ECDD] md:text-[26px]">
             Fashion Twin
           </span>
@@ -155,17 +172,17 @@ export default function MarketingLandingPage() {
 
       <Selvedge activeAct={activeAct} onJump={jumpToAct} hidden={filmEnded} />
 
-      {/* Scrims keep copy at >= 4.5:1 over every frame. No z-index: they share the
-          canvas's stacking layer so the hero headline can blend with the threads. */}
+      {/* Scrims share the canvas's stacking layer (no z-index) so the hero type can blend
+          with the threads; they only darken where small copy sits. */}
       {!isStatic && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 bottom-0 h-[62vh] bg-gradient-to-t from-[#052B30] via-[#052B30]/90 to-transparent md:hidden"
+            className="pointer-events-none fixed inset-x-0 bottom-0 h-[58vh] bg-gradient-to-t from-[#052B30] via-[#052B30]/85 to-transparent md:hidden"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed inset-y-0 left-0 hidden w-[52vw] bg-gradient-to-r from-[#052B30]/92 via-[#052B30]/70 to-transparent md:block"
+            className="pointer-events-none fixed inset-x-0 bottom-0 hidden h-[34vh] bg-gradient-to-t from-[#052B30]/90 to-transparent md:block"
           />
         </>
       )}
@@ -177,16 +194,24 @@ export default function MarketingLandingPage() {
               key={act.id}
               id={act.id}
               aria-label={`${act.title}: ${act.headline}`}
-              className="relative"
-              style={{ height: `${actSectionHeightVh(idx)}svh` }}
+              className="ft-act relative"
+              style={
+                {
+                  height: `${actSectionHeightVh(idx)}svh`,
+                  "--s": act.scrollStart,
+                  "--sp": act.scrollEnd - act.scrollStart,
+                } as CSSProperties
+              }
             >
               {idx === 0 ? (
                 <Hero act={act} />
               ) : (
-                <div className="sticky top-0 mx-auto flex h-[100svh] max-w-6xl flex-col justify-end px-6 pb-12 pt-28 md:justify-center md:pl-20 md:pr-12">
-                  <div data-act-copy className="max-w-xl md:w-[46%]">
-                    <ActCopy act={act} garment={garment} />
-                  </div>
+                <div className="sticky top-0 h-[100svh] overflow-hidden">
+                  {idx === 1 && <ClothAct act={act} />}
+                  {idx === 2 && <GarmentAct act={act} garment={garment} />}
+                  {idx === 3 && <RecogniseAct act={act} />}
+                  {idx === 4 && <TwinAct act={act} />}
+                  {idx === 5 && <WearAct act={act} verb={verb} />}
                 </div>
               )}
             </section>
@@ -199,158 +224,312 @@ export default function MarketingLandingPage() {
   );
 }
 
-function Hero({ act }: { act: ActDefinition }) {
-  const [first, ...rest] = act.headline.split(" begins ");
-  return (
-    <div className="flex h-[100svh] flex-col justify-end px-6 pb-12 pt-28 md:px-20 md:pb-16">
-      <p className="ft-hero-fade mb-5 flex items-baseline gap-3 text-[15px] text-[#F6ECDD]/75">
-        <span className="ft-display text-[22px] text-[#F5A524]">{act.hindi}</span>
-        <span>{act.title}</span>
-      </p>
-      <h1 className="ft-display text-[clamp(3.1rem,8.1vw,9rem)] leading-[0.92] text-[#F6ECDD]">
-        <span className="ft-hero-line">{first}</span>
-        <span className="ft-hero-line">{rest.length ? `begins ${rest.join(" begins ")}` : ""}</span>
-      </h1>
-      <span
-        aria-hidden="true"
-        className="ft-hero-thread mt-7 block h-px w-full max-w-[52rem] bg-gradient-to-r from-[#F5A524] via-[#F5A524]/60 to-transparent"
-      />
-      <div className="ft-hero-fade mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <p className="max-w-[34ch] text-[17px] leading-relaxed text-[#F6ECDD]/85 md:text-lg">
-          Fashion Twin turns any outfit you see into pieces you already own. Scroll to watch
-          the thread become a wardrobe.
-        </p>
-        <Link
-          href="/create/recreate"
-          className="inline-flex min-h-[48px] w-fit items-center rounded-full bg-[#C81E63] px-7 text-[15px] font-semibold text-[#F6ECDD] transition-colors hover:bg-[#A9164F]"
-        >
-          Recreate a screenshot
-        </Link>
-      </div>
-    </div>
-  );
-}
+/* ------------------------------------------------------------------ */
 
-function ActLabel({ act }: { act: ActDefinition }) {
+function ChapterMark({ act, className = "" }: { act: ActDefinition; className?: string }) {
   return (
-    <p className="flex items-baseline gap-3 text-[15px] text-[#F6ECDD]/75">
+    <p className={`ft-halo flex items-baseline gap-3 text-[15px] text-[#F6ECDD]/80 ${className}`}>
       <span className="ft-display text-[22px] text-[#F5A524]">{act.hindi}</span>
       <span>{act.title}</span>
     </p>
   );
 }
 
-function ActCopy({ act, garment }: { act: ActDefinition; garment: number }) {
-  const isFinale = act.number === "06";
+function Letters({ text, offset = 0 }: { text: string; offset?: number }) {
+  // Letters animate one by one, but are grouped per word so lines only break between words
+  let i = offset;
+  const words = text.split(" ");
   return (
-    <div className="space-y-5">
-      <ActLabel act={act} />
-      {isFinale ? (
-        <h2 className="ft-display text-[clamp(2.6rem,5.6vw,5.4rem)] leading-[0.95] text-[#F6ECDD]">
-          {act.headline
-            .split(". ")
-            .map((verb) => verb.replace(/\.$/, ""))
-            .map((verb) => (
-              <span key={verb} className="block">
-                {verb}.
+    <>
+      {words.map((w, wi) => (
+        <span key={wi}>
+          <span className="inline-block whitespace-nowrap">
+            {Array.from(w).map((ch, ci) => (
+              <span key={ci} className="ft-letter inline-block" style={{ "--i": i++ } as CSSProperties}>
+                {ch}
               </span>
             ))}
-        </h2>
-      ) : (
-        <h2 className="ft-display text-[clamp(2.4rem,5vw,4.6rem)] leading-[1] text-[#F6ECDD]">
-          {act.headline}
-        </h2>
-      )}
-      <p className="max-w-[44ch] text-[16px] leading-relaxed text-[#F6ECDD]/85 md:text-[17px]">
-        {act.subcopy}
+          </span>
+          {wi < words.length - 1 ? " " : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function Hero({ act }: { act: ActDefinition }) {
+  const [word, setWord] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setWord((w) => (w + 1) % HERO_WORDS.length), 2100);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Each line scales up and fades as the hero scrolls away
+  const lineStyle: CSSProperties = {
+    transform: "scale(calc(1 + var(--l) * 0.35))",
+    opacity: "calc(1 - var(--l) * 1.5)",
+  };
+
+  return (
+    <div className="flex h-[100svh] flex-col items-center justify-center px-5 pb-10 pt-24 text-center md:pt-20">
+      <ChapterMark act={act} className="ft-hero-fade mb-6 md:mb-8" />
+      <h1 className="ft-display text-[clamp(2.9rem,9.2vw,9.6rem)] leading-[0.95] text-[#F6ECDD]">
+        <span className="sr-only">Screenshot the look. Find it in your closet.</span>
+        <span aria-hidden="true" className="ft-hero-line ft-rise" style={lineStyle}>
+          <Letters text="Screenshot the " />
+          <span className="relative inline-block min-w-[3.2ch] text-left">
+            <span key={word} className="ft-swap text-[#F5A524]">
+              {HERO_WORDS[word]}
+            </span>
+          </span>
+        </span>
+        <span aria-hidden="true" className="ft-hero-line ft-rise" style={lineStyle}>
+          <Letters text="Find it in your closet." offset={16} />
+        </span>
+      </h1>
+      <p className="ft-hero-fade ft-halo mt-7 max-w-[38ch] text-[17px] leading-relaxed text-[#F6ECDD]/90 md:mt-9 md:text-lg">
+        {act.headline} Fashion Twin turns any outfit you see into pieces you already own.
       </p>
-      <ActDetail act={act} garment={garment} />
+      <div className="ft-hero-fade mt-8 flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+        <Link
+          href="/create/recreate"
+          className="inline-flex min-h-[52px] items-center rounded-full bg-[#C81E63] px-8 text-[16px] font-semibold text-[#F6ECDD] transition-transform hover:scale-[1.04] hover:bg-[#A9164F]"
+        >
+          Recreate a screenshot
+        </Link>
+        <span className="ft-halo hidden text-[14px] text-[#9EC2BD] md:inline">
+          Move your cursor through the threads
+        </span>
+      </div>
     </div>
   );
 }
 
-function ActDetail({ act, garment }: { act: ActDefinition; garment: number }) {
-  switch (act.number) {
-    case "03":
-      // Roll-call that lights each garment as it forms in the film
-      return (
-        <ul className="flex flex-wrap items-baseline gap-x-5 gap-y-1 pt-1" aria-label="Garments in this act">
-          {act.tags.map((name, i) => (
+function ClothAct({ act }: { act: ActDefinition }) {
+  return (
+    <div className="relative h-full">
+      {/* Kinetic fabric names: two rows racing in opposite directions with scroll */}
+      <div
+        aria-hidden="true"
+        className="ft-display ft-outline absolute left-0 top-[18%] whitespace-nowrap text-[clamp(4.5rem,14vw,15rem)] leading-none md:top-[16%]"
+        style={{ transform: "translateX(calc(4vw - var(--l) * 70vw))" }}
+      >
+        {MATERIALS_A.join("  ")}
+      </div>
+      <div
+        aria-hidden="true"
+        className="ft-display absolute left-0 top-[42%] whitespace-nowrap text-[clamp(4.5rem,14vw,15rem)] leading-none text-[#F5A524]/15 md:top-[44%]"
+        style={{ transform: "translateX(calc(-90vw + var(--l) * 70vw))" }}
+      >
+        {MATERIALS_B.join("  ")}
+      </div>
+
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-12 text-center md:pb-16">
+        <ChapterMark act={act} className="mb-4" />
+        <h2 className="ft-display ft-halo text-[clamp(2.4rem,5.2vw,4.8rem)] leading-none text-[#F6ECDD]">
+          {act.headline}
+        </h2>
+        <p className="ft-halo mt-4 max-w-[44ch] text-[16px] leading-relaxed text-[#F6ECDD]/90 md:text-[17px]">
+          {act.subcopy}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function GarmentAct({ act, garment }: { act: ActDefinition; garment: number }) {
+  return (
+    <div className="relative h-full">
+      {/* Magazine-cover type for the garment forming right now */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-[24%] flex justify-center md:top-[17%]"
+      >
+        <span
+          key={garment}
+          className="ft-display ft-outline ft-swap text-[clamp(5rem,22vw,22rem)] leading-none"
+        >
+          {GARMENTS[garment]}
+        </span>
+      </div>
+      <p
+        aria-hidden="true"
+        className="ft-halo absolute right-6 top-24 text-[15px] tabular-nums text-[#9EC2BD] md:right-12 md:top-28"
+      >
+        {garment + 1} of {GARMENTS.length}
+      </p>
+
+      <div className="absolute inset-x-0 bottom-0 px-6 pb-12 md:left-20 md:right-auto md:max-w-xl md:px-0 md:pb-16">
+        <ChapterMark act={act} className="mb-4" />
+        <h2 className="ft-display ft-halo text-[clamp(2.4rem,4.6vw,4.2rem)] leading-none text-[#F6ECDD]">
+          {act.headline}
+        </h2>
+        <p className="ft-halo mt-4 max-w-[42ch] text-[16px] leading-relaxed text-[#F6ECDD]/90 md:text-[17px]">
+          {act.subcopy}
+        </p>
+        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1" aria-label="Garments in this act">
+          {GARMENTS.map((name, i) => (
             <li
               key={name}
               aria-current={i === garment ? "true" : undefined}
-              className={`ft-display text-[clamp(1.5rem,2.4vw,2.1rem)] leading-tight transition-colors duration-500 ${
-                i === garment ? "text-[#F5A524]" : "text-[#F6ECDD]/30"
+              className={`ft-display ft-halo text-[clamp(1.4rem,2.2vw,2rem)] leading-tight transition-colors duration-500 ${
+                i === garment ? "text-[#F5A524]" : "text-[#F6ECDD]/35"
               }`}
             >
               {name}
             </li>
           ))}
         </ul>
-      );
-    case "04":
-      // Swing tag: the match result as a tailor would write it
-      return (
-        <dl className="relative mt-2 w-full max-w-sm rounded-[3px] border border-[#F6ECDD]/20 bg-[#052B30]/85 px-5 pb-4 pt-6 text-[15px]">
-          <span
-            aria-hidden="true"
-            className="absolute left-5 top-0 h-3 w-3 -translate-y-1/2 rounded-full border border-[#F6ECDD]/40 bg-[#052B30]"
+      </div>
+    </div>
+  );
+}
+
+const MATCHES = [
+  { slot: "Top", piece: "Oversized tee", result: "In your closet", score: 91, tone: "border-[#E8317A]" },
+  { slot: "Bottom", piece: "Baggy jeans", result: "Close swap", score: 84, tone: "border-[#E8317A]" },
+  { slot: "Shoes", piece: "Chunky sneakers", result: "Missing, added to shop list", score: 0, tone: "border-dashed border-[#9EC2BD]/60" },
+] as const;
+
+function RecogniseAct({ act }: { act: ActDefinition }) {
+  return (
+    <div className="relative flex h-full flex-col items-center px-6 pt-24 text-center md:pt-28">
+      <ChapterMark act={act} className="mb-4" />
+      <h2 className="ft-display ft-halo max-w-[16ch] text-[clamp(2.3rem,4.6vw,4.4rem)] leading-[0.98] text-[#F6ECDD]">
+        {act.headline}
+      </h2>
+      <p className="ft-halo mt-4 max-w-[52ch] text-[15px] leading-relaxed text-[#F6ECDD]/90 md:text-[16px]">
+        {act.subcopy}
+      </p>
+
+      {/* Match results land one by one, scores counting up as you scroll */}
+      <ol className="absolute inset-x-4 bottom-8 grid gap-2.5 md:inset-x-auto md:bottom-14 md:left-1/2 md:w-[min(64rem,92vw)] md:-translate-x-1/2 md:grid-cols-3 md:gap-4">
+        {MATCHES.map((m, i) => {
+          const r = reveal(0.12 + i * 0.14);
+          return (
+            <li
+              key={m.slot}
+              className={`flex items-center gap-4 rounded-2xl border bg-[#052B30]/85 px-4 py-3 text-left backdrop-blur-sm md:px-5 md:py-4 ${m.tone}`}
+              style={
+                {
+                  opacity: r,
+                  transform: `translateY(calc((1 - ${r}) * 28px))`,
+                  "--score": `calc(${m.score} * ${r})`,
+                } as CSSProperties
+              }
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-[#9EC2BD]">{m.slot}</span>
+                <span className="block truncate text-[16px] font-semibold">{m.piece}</span>
+                <span className={`block text-[14px] ${m.score ? "text-[#FF6FA8]" : "text-[#9EC2BD]"}`}>
+                  {m.result}
+                </span>
+              </span>
+              {m.score > 0 && (
+                <span className="ft-display ft-score text-[2rem] leading-none tabular-nums text-[#F5A524]" aria-label={`${m.score}%`} />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+const LOOKS = [
+  { label: "Option A", title: "The exact look", body: "Rebuilt from your own clothes.", swatch: ["#F6ECDD", "#0B3F45", "#E8317A"], side: "left" },
+  { label: "Option B", title: "Your alternative", body: "A different take, still all yours.", swatch: ["#F5A524", "#F6ECDD", "#052B30"], side: "right" },
+  { label: "Option C", title: "What to shop for", body: "Only the pieces you're missing.", swatch: ["#E8317A", "#F5A524", "#9EC2BD"], side: "right" },
+] as const;
+
+function TwinAct({ act }: { act: ActDefinition }) {
+  return (
+    <div className="relative h-full">
+      <div className="absolute inset-x-0 top-24 flex flex-col items-center px-6 text-center md:top-28">
+        <ChapterMark act={act} className="mb-4" />
+        <h2 className="ft-display ft-halo text-[clamp(2.4rem,5vw,4.8rem)] leading-none text-[#F6ECDD]">
+          {act.headline}
+        </h2>
+        <p className="ft-halo mt-4 max-w-[46ch] text-[16px] leading-relaxed text-[#F6ECDD]/90">
+          {act.subcopy}
+        </p>
+      </div>
+
+      {/* Three looks fan in around the figure */}
+      <ol className="absolute inset-x-4 bottom-8 grid grid-cols-3 gap-2 md:inset-0 md:block">
+        {LOOKS.map((look, i) => {
+          const r = reveal(0.02 + i * 0.08, 0.14);
+          const fromX = look.side === "left" ? -1 : 1;
+          const desktopPos = [
+            "md:left-[8%] md:top-[46%] md:-rotate-[5deg]",
+            "md:right-[8%] md:top-[38%] md:rotate-[4deg]",
+            "md:right-[14%] md:top-[64%] md:-rotate-[2deg]",
+          ][i];
+          return (
+            <li
+              key={look.label}
+              className={`rounded-2xl border border-[#F6ECDD]/20 bg-[#0B3F45]/90 p-3 backdrop-blur-sm md:absolute md:w-64 md:p-5 ${desktopPos}`}
+              style={{
+                opacity: r,
+                translate: `calc((1 - ${r}) * ${fromX * 14}vw) 0`,
+              }}
+            >
+              <span className="flex gap-1.5" aria-hidden="true">
+                {look.swatch.map((c) => (
+                  <span key={c} className="h-3 w-6 rounded-full md:h-4 md:w-9" style={{ background: c }} />
+                ))}
+              </span>
+              <span className="ft-display mt-3 block text-[15px] text-[#F5A524] md:text-[18px]">{look.label}</span>
+              <span className="mt-0.5 block text-[13px] font-semibold leading-snug md:text-[17px]">{look.title}</span>
+              <span className="mt-1 hidden text-[14px] text-[#F6ECDD]/75 md:block">{look.body}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function WearAct({ act, verb }: { act: ActDefinition; verb: number }) {
+  return (
+    <div className="relative flex h-full flex-col items-center justify-end px-6 pb-12 text-center md:justify-center md:pb-0">
+      <ChapterMark act={act} className="mb-4" />
+      <h2 className="ft-display text-[clamp(3rem,8vw,7.5rem)] leading-none text-[#F6ECDD]">
+        <span className="sr-only">{act.headline}</span>
+        <span aria-hidden="true" key={verb} className="ft-swap ft-halo inline-block">
+          {VERBS[verb]}
+        </span>
+      </h2>
+      <ol aria-hidden="true" className="mt-5 flex gap-2">
+        {VERBS.map((v, i) => (
+          <li
+            key={v}
+            className={`h-1.5 rounded-full transition-all duration-500 ${
+              i === verb ? "w-8 bg-[#F5A524]" : i < verb ? "w-3 bg-[#F6ECDD]/60" : "w-3 bg-[#F6ECDD]/20"
+            }`}
           />
-          {[
-            { slot: "Top", result: "Exact match", score: "91%", tone: "text-[#FF6FA8]" },
-            { slot: "Bottom", result: "Close match", score: "84%", tone: "text-[#FF6FA8]" },
-            { slot: "Accessory", result: "Missing", score: "", tone: "text-[#F6ECDD]/50" },
-          ].map((row) => (
-            <div
-              key={row.slot}
-              className="flex items-baseline justify-between gap-4 border-b border-dashed border-[#F6ECDD]/15 py-2.5 last:border-b-0"
-            >
-              <dt className="text-[#F6ECDD]/70">{row.slot}</dt>
-              <dd className={`${row.tone} font-medium`}>
-                {row.result}
-                {row.score && <span className="ml-2 tabular-nums text-[#F6ECDD]/90">{row.score}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      );
-    case "05":
-      return (
-        <ol className="space-y-2 pt-1 text-[15px] text-[#F6ECDD]/85">
-          {act.tags.map((option) => {
-            const [label, text] = option.split(": ");
-            return (
-              <li key={option} className="flex gap-3">
-                <span className="ft-display w-20 shrink-0 text-[17px] text-[#F5A524]">{label}</span>
-                <span>{text}</span>
-              </li>
-            );
-          })}
-        </ol>
-      );
-    case "06":
-      return (
-        <div className="space-y-5 pt-2">
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/create/recreate"
-              className="inline-flex min-h-[48px] items-center rounded-full bg-[#C81E63] px-7 text-[15px] font-semibold text-[#F6ECDD] transition-colors hover:bg-[#A9164F]"
-            >
-              Recreate a screenshot
-            </Link>
-            <Link
-              href="/home"
-              className="inline-flex min-h-[48px] items-center rounded-full border border-[#F6ECDD]/35 bg-[#052B30]/70 px-7 text-[15px] font-semibold text-[#F6ECDD] transition-colors hover:border-[#F6ECDD]"
-            >
-              Open your wardrobe
-            </Link>
-          </div>
-          <p className="text-[14px] text-[#F6ECDD]/60">{act.tags.join(". ")}.</p>
-        </div>
-      );
-    default:
-      return (
-        <p className="text-[15px] text-[#F6ECDD]/60">{act.tags.join(", ")}</p>
-      );
-  }
+        ))}
+      </ol>
+      <p className="ft-halo mt-6 max-w-[40ch] text-[16px] leading-relaxed text-[#F6ECDD]/90 md:text-[17px]">
+        {act.subcopy}
+      </p>
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <Link
+          href="/create/recreate"
+          className="inline-flex min-h-[52px] items-center rounded-full bg-[#C81E63] px-8 text-[16px] font-semibold text-[#F6ECDD] transition-transform hover:scale-[1.04] hover:bg-[#A9164F]"
+        >
+          Recreate a screenshot
+        </Link>
+        <Link
+          href="/home"
+          className="inline-flex min-h-[52px] items-center rounded-full border border-[#F6ECDD]/40 bg-[#052B30]/60 px-8 text-[16px] font-semibold text-[#F6ECDD] backdrop-blur-sm transition-colors hover:border-[#F6ECDD]"
+        >
+          Open your wardrobe
+        </Link>
+      </div>
+      <p className="ft-halo mt-5 text-[14px] text-[#9EC2BD]">{act.tags.join(". ")}.</p>
+    </div>
+  );
 }
