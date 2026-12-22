@@ -137,7 +137,7 @@ npm install
 npm run dev
 ```
 
-Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app runs in local demo mode.
+Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app runs in local demo mode. To connect real services, copy `web/.env.example` to `web/.env.local` and fill it in.
 
 | Command | What it does |
 |---|---|
