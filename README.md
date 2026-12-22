@@ -1,22 +1,49 @@
 <p align="center">
-  <img src="docs/readme/banner.svg" alt="Fashion Twin. Everything you wear begins as thread. Discover it, style it, try it, wear it, share it." width="100%">
+  <img src="docs/readme/banner.svg" alt="Fashion Twin. Screenshot the fit, the saree, the cargos. Find it in your closet." width="100%">
 </p>
 
 <p align="center">
-  <b>Saw a fit on your feed? Screenshot it. Fashion Twin shows what you already own, the closest swaps, and what's missing.</b><br>
-  Oversized tees and baggy jeans, cargos and chunky sneakers, kurtas worn with sneakers, sarees with a blazer. One closet, every style.
+  <img src="docs/readme/ticker.svg" alt="Streetwear, sarees, cargos, kurtas with sneakers, Y2K, athleisure, indo-western, old money, lehengas, baggy jeans, bandhgalas, crop tops, chunky sneakers, sherwanis" width="100%">
 </p>
 
-<p align="center">
-  <a href="#run-it">Run it</a> &nbsp;&nbsp;
-  <a href="#wear-it-your-way">Wear it your way</a> &nbsp;&nbsp;
-  <a href="#the-film">The film</a> &nbsp;&nbsp;
-  <a href="#the-app">The app</a> &nbsp;&nbsp;
+<h3 align="center">Saw a fit on your feed? Screenshot it.<br>Fashion Twin shows what you already own, the closest swaps, and what's missing.</h3>
 
-  <a href="#the-palette">The palette</a>
+<p align="center">
+  <a href="#see-it-move">See it move</a> &nbsp;·&nbsp;
+  <a href="#the-drop">The drop</a> &nbsp;·&nbsp;
+  <a href="#wear-it-your-way">Wear it your way</a> &nbsp;·&nbsp;
+  <a href="#the-film">The film</a> &nbsp;·&nbsp;
+  <a href="#the-app">The app</a> &nbsp;·&nbsp;
+  <a href="#colour-story">Colour story</a> &nbsp;·&nbsp;
+  <a href="#run-it">Run it</a>
 </p>
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
+
+## See it move
+
+<table>
+  <tr>
+    <td width="72%" valign="top">
+      <img src="docs/readme/demo-desktop.webp" alt="The landing page: the cursor swirls the threads, then each act plays as you scroll: fabric names race across, a garment forms behind its own name, match cards land, three looks fan in, and the verbs swap" width="100%">
+    </td>
+    <td width="28%" valign="top">
+      <img src="docs/readme/demo-mobile.webp" alt="The same landing page on a phone" width="100%">
+    </td>
+  </tr>
+</table>
+
+<sub>Recorded from the real page in a headless browser on a software renderer, so a real GPU looks smoother.</sub>
+
+Move your cursor and the threads part around it like silk in a breeze. Scroll, and every act changes how it's laid out: fabric names race across the screen, *Trousers* and *Saree* get set in giant outline type behind the garment they name, match scores count up, and the closing line swaps between *Discover it*, *Style it*, *Try it*, *Wear it* and *Share it*.
+
+<img src="docs/readme/divider.svg" alt="" width="100%">
+
+## The drop
+
+| 01 · Screenshot | 02 · Match | 03 · Wear |
+|---|---|---|
+| A fit from Instagram, Pinterest, a film still, a friend's story. Any screenshot works. | Each piece is split by slot and matched to your closet as **exact**, a **close swap**, or **missing**. | Get the look from clothes you own, an alternative take, and a short list of only what you'd need to buy. |
 
 ## Wear it your way
 
@@ -37,7 +64,7 @@ Fashion Twin reads your whole closet with one vocabulary, so a match can come fr
 
 ## The film
 
-The landing page opens with a scroll-driven film called *Cloth Is Data*. Think fashion-week opening titles, rendered live in your browser. Up to a quarter of a million silk threads drift, weave into cloth, take the shape of the garments you own, find a look in your wardrobe and settle into a ring around the door to the app. Every thread is simulated live on the GPU, and the copy stays in step with the picture as you scroll.
+The landing page opens with a scroll-driven film called *Cloth Is Data*. Think fashion-week opening titles, rendered live in your browser. Up to a quarter of a million silk threads drift, weave into cloth, take the shape of the garments you own, find a look in your wardrobe and settle into a ring around the door to the app. Every thread is simulated live on the GPU, it reacts to your cursor, and the type for each act is built around the picture rather than parked beside it.
 
 <table>
   <tr>
@@ -81,6 +108,7 @@ The landing page opens with a scroll-driven film called *Cloth Is Data*. Think f
 <br>
 
 - **Simulation:** GLSL ES ping-pong textures integrate every thread's velocity and position: overdamped cloth springs, divergence-free curl noise, and a snap impulse when a match is found.
+- **Cursor:** the pointer is projected onto the garment plane, and threads near it get pushed outward with a swirl. The push eases in while you move and fades when you stop.
 - **Threads, not points:** each thread is an instanced, oriented filament quad sized in CSS pixels, with ikat and bandhani resist dots and a marigold zari border on the saree.
 - **Grading:** half-resolution bloom, then a single `1 - exp(-x)` tone-mapping pass onto peacock night `#052B30`, so dense crossings glow without clipping to white.
 - **It adapts to the device:**
@@ -92,7 +120,7 @@ The landing page opens with a scroll-driven film called *Cloth Is Data*. Think f
   | Low | 16,384 | Direct grade |
   | Still | none | Six illustrated posters for reduced motion or no WebGL2 |
 
-- **Scroll:** Lenis and GSAP ScrollTrigger drive one master timeline. Each act owns a section sized to its share of the film, so the words and the picture never drift apart.
+- **Scroll:** Lenis and GSAP ScrollTrigger drive one master timeline. Each act owns a section sized to its share of the film, so the words and the picture never drift apart. Every act also gets its own local progress as a CSS variable, which is what moves the type, the cards and the counters.
 - **Verified:** `npm run shots` renders every act on every tier in Playwright. Add `?debug=1` to the URL to see the tier, thread count and GPU time.
 
 Full notes: [`docs/3d-experience.md`](docs/3d-experience.md) and [`docs/3d-performance-report.md`](docs/3d-performance-report.md).
@@ -117,7 +145,7 @@ Your photos never appear in analytics; see the event allowlist in [`docs/events.
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
-## The palette
+## Colour story
 
 Bold and saturated, the way a fit looks on your feed: peacock-teal ground, kora silk threads, rani pink when a match lands, marigold for the details. The colours come from Banarasi silk, but they're worn here like streetwear. The headline face is **Rozha One**, drawn for Devanagari and Latin together, set with **Hanken Grotesk**.
 
