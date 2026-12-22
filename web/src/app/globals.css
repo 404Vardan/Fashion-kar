@@ -144,3 +144,81 @@ body {
     animation: none;
   }
 }
+
+/* ---------- Dynamic landing: scroll-driven compositions ---------- */
+
+/* Each act exposes its local progress (0 to 1) as --l, from the film's --ft-p */
+.ft-act {
+  --l: clamp(0, calc((var(--ft-p, 0) - var(--s)) / var(--sp)), 1);
+}
+
+/* Small copy floating over the film keeps contrast with a soft ground-coloured halo */
+.ft-halo {
+  text-shadow: 0 0 22px #052b30, 0 0 8px #052b30, 0 0 2px #052b30;
+}
+
+/* Outline display type: lets the threads show through the letters */
+.ft-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(246, 236, 221, 0.55);
+}
+
+/* Hero: letters rise into place once, on load */
+.ft-rise .ft-letter {
+  display: inline-block;
+  animation: ft-rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  animation-delay: calc(var(--i) * 28ms + 120ms);
+}
+@keyframes ft-rise {
+  from {
+    transform: translateY(0.6em) rotate(4deg);
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Hero: the changing last word slides up through a mask */
+.ft-swap {
+  display: inline-block;
+  animation: ft-swap 0.55s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+@keyframes ft-swap {
+  from {
+    transform: translateY(70%);
+    opacity: 0;
+    filter: blur(8px);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Act 4: match scores count up with scroll (registered integer -> CSS counter) */
+@property --score {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+.ft-score {
+  counter-reset: score var(--score);
+}
+.ft-score::after {
+  content: counter(score) "%";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-rise .ft-letter,
+  .ft-swap {
+    animation: none;
+  }
+}
+.ft-hero-line.ft-rise {
+  animation: none;
+}
