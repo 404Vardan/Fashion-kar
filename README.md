@@ -157,6 +157,8 @@ Bold and saturated, the way a fit looks on your feed: peacock-teal ground, kora 
 
 ## Run it
 
+[![Web checks](https://github.com/404Vardan/Fashion-kar/actions/workflows/web.yml/badge.svg)](https://github.com/404Vardan/Fashion-kar/actions/workflows/web.yml)
+
 You need Node.js 18.18 or newer.
 
 ```bash
@@ -165,7 +167,7 @@ npm install
 npm run dev
 ```
 
-Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app runs in local demo mode. To connect real services, copy `.env.example` from the repo root to `web/.env.local` and fill it in.
+Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app runs in local demo mode. A deployed build without `NEXT_PUBLIC_API_BASE_URL` keeps the wardrobe working and marks the AI screens (Recreate, Outfit builder, Stylist) as coming soon. To connect real services, copy `.env.example` from the repo root to `web/.env.local` and fill it in.
 
 | Command | What it does |
 |---|---|
