@@ -557,6 +557,18 @@ export async function updateWardrobeItemTags(
   return updated;
 }
 
+/**
+ * Deletes demo data kept in this browser. An empty list (not a removed key) is written so the
+ * sample wardrobe doesn't come back on the next load.
+ */
+export function clearDemoData(scope: "photos" | "account"): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(DEMO_WARDROBE_STORAGE, "[]");
+  if (scope === "account") {
+    window.localStorage.setItem(DEMO_OUTFITS_STORAGE, "[]");
+  }
+}
+
 export async function deleteWardrobeItem(itemId: string): Promise<void> {
   const ctx = await getAuthAndProfile();
   if (ctx.mode === "demo") {

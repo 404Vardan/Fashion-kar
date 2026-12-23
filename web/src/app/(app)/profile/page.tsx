@@ -11,7 +11,7 @@ const OnboardingIntroExperience = dynamic(
     ),
   { ssr: false }
 );
-import { apiClient, ApiError } from "@/lib/api/client";
+import { API_CONFIGURED, apiClient, ApiError } from "@/lib/api/client";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import {
   CONSENT_COPY,
@@ -21,6 +21,7 @@ import {
 } from "@/lib/demo-store";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
+  clearDemoData,
   getAuthAndProfile,
   saveProfileAndConsents,
   setDemoPreviewEnabled,
@@ -175,16 +176,33 @@ export default function ProfilePage() {
     setError(null);
     setSavedNotice(null);
     try {
-      await apiClient.deleteData({ scope });
+      if (API_CONFIGURED) {
+        await apiClient.deleteData({ scope });
+      } else {
+        // No backend on this build: demo data lives in this browser, so delete it here.
+        // A signed-in account's server data can only be deleted by the backend.
+        const ctx = await getAuthAndProfile();
+        if (ctx.mode !== "demo") {
+          throw new ApiError(
+            503,
+            "Deleting account data needs the AI service, which isn't connected on this preview yet."
+          );
+        }
+        clearDemoData(scope);
+      }
       if (scope === "account") {
         localStorage.removeItem("ft_consents");
         setConsents(DEFAULT_CONSENTS);
         await handleSignOut();
       }
       setSavedNotice(
-        scope === "account"
-          ? "Account data purge requested and completed."
-          : "All uploaded photos purged."
+        !API_CONFIGURED
+          ? scope === "account"
+            ? "Demo wardrobe and outfits deleted from this device."
+            : "Demo wardrobe photos deleted from this device."
+          : scope === "account"
+            ? "Account data purge requested and completed."
+            : "All uploaded photos purged."
       );
     } catch (err) {
       if (err instanceof ApiError) {

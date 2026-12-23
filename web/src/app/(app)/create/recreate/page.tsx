@@ -11,9 +11,11 @@ const MatchSnapBurst = dynamic(
 );
 import {
   apiClient,
+  API_CONFIGURED,
   ApiError,
   type InspirationResultResponse,
 } from "@/lib/api/client";
+import { ApiNotice } from "@/components/ApiNotice";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import {
   listWardrobeItems,
@@ -173,6 +175,8 @@ export default function RecreatePage() {
         </h1>
       </header>
 
+      <ApiNotice feature="Recreate" />
+
       <section className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3">
         <div className="flex gap-2">
           {(["pinterest", "instagram", "other"] as const).map((src) => (
@@ -216,7 +220,7 @@ export default function RecreatePage() {
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || !API_CONFIGURED}
             onClick={() => void runRecreate(selectedName, selectedFile)}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3 text-xs font-semibold text-white disabled:opacity-50"
           >
@@ -225,7 +229,7 @@ export default function RecreatePage() {
           </button>
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || !API_CONFIGURED}
             onClick={() => void runRecreate("indian-festive-kurta-look", null)}
             className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-800 disabled:opacity-50"
           >

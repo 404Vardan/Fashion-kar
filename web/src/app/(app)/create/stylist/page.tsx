@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Send } from "lucide-react";
 import {
   apiClient,
+  API_CONFIGURED,
   ApiError,
   type StylistSuggestResponse,
 } from "@/lib/api/client";
+import { ApiNotice } from "@/components/ApiNotice";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import { SHOW_NUMERIC_SCORES } from "@/lib/taxonomy";
 
@@ -54,6 +56,8 @@ export default function StylistPage() {
         </p>
       </header>
 
+      <ApiNotice feature="The stylist" />
+
       <form onSubmit={askStylist} className="flex gap-2">
         <input
           type="text"
@@ -65,7 +69,7 @@ export default function StylistPage() {
         />
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !API_CONFIGURED}
           aria-label="Send prompt"
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-zinc-950 px-3 text-white disabled:opacity-50"
         >

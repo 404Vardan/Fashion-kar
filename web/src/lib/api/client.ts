@@ -24,6 +24,16 @@ type DeleteDataBody =
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
+/**
+ * False on a deployed build with no NEXT_PUBLIC_API_BASE_URL. Screens use it to explain that
+ * AI features aren't connected yet instead of firing requests at localhost from a visitor's browser.
+ */
+export const API_CONFIGURED =
+  Boolean(process.env.NEXT_PUBLIC_API_BASE_URL) || process.env.NODE_ENV !== "production";
+
+export const API_NOT_CONNECTED_MESSAGE =
+  "The AI service isn't connected on this preview yet. Your wardrobe and outfits still work.";
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -37,6 +47,9 @@ async function apiFetch<T>(
   init: RequestInit = {},
   timeoutMs = 25000
 ): Promise<T> {
+  if (!API_CONFIGURED) {
+    throw new ApiError(503, API_NOT_CONNECTED_MESSAGE);
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

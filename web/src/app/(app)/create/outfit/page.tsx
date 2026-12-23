@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Layers, Shirt } from "lucide-react";
 import {
+  API_CONFIGURED,
   apiClient,
   ApiError,
   type OutfitScoreResponse,
 } from "@/lib/api/client";
+import { ApiNotice } from "@/components/ApiNotice";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import {
   listWardrobeItems,
@@ -134,6 +136,8 @@ export default function OutfitBuilderPage() {
         </p>
       </header>
 
+      <ApiNotice feature="Outfit scoring" />
+
       <div className="space-y-2">
         <label
           htmlFor="occasion-select"
@@ -246,7 +250,7 @@ export default function OutfitBuilderPage() {
 
           <button
             type="button"
-            disabled={loading || selectedIds.length === 0}
+            disabled={loading || selectedIds.length === 0 || !API_CONFIGURED}
             onClick={evaluateOutfit}
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-zinc-950 px-4 text-sm font-semibold text-white disabled:opacity-50"
           >
