@@ -43,10 +43,11 @@
      --allow-unauthenticated \
      --port 8000 \
      --max-instances 1 \
-     --set-env-vars "^@^FASHION_TWIN_PROVIDER_MODE=fake@FASHION_TWIN_MONTHLY_SPEND_CAP_USD=10.00@NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co@CORS_ALLOW_ORIGINS=https://<your-vercel-domain>" \
+     --set-env-vars "^@^FASHION_TWIN_PROVIDER_MODE=fake@FASHION_TWIN_MONTHLY_SPEND_CAP_USD=10.00@NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co@NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>@CORS_ALLOW_ORIGINS=https://<your-vercel-domain>" \
      --set-secrets "SUPABASE_SECRET_KEY=ft-supabase-secret:latest,SUPABASE_JWT_SECRET=ft-supabase-jwt:latest,SENTRY_DSN=ft-sentry-dsn:latest"
    ```
-   `--max-instances 1` matters for now: jobs and results live in memory (`app/store.py`), so a second instance would not see the first one's jobs. `CORS_ALLOW_ORIGINS` lets the Vercel site call the API. The `^@^` prefix makes `@` the separator between variables, so `CORS_ALLOW_ORIGINS` can itself list several domains separated by commas.
+   The publishable key lets the API recognise signed-in users; without it their jobs would not go to the queue.
+   `--max-instances 1` is only needed until the worker (section 4) is deployed: without Supabase settings, jobs and results live in this process's memory. `CORS_ALLOW_ORIGINS` lets the Vercel site call the API. The `^@^` prefix makes `@` the separator between variables, so `CORS_ALLOW_ORIGINS` can itself list several domains separated by commas.
    To try the image locally: `docker build -f api/Dockerfile -t fashion-twin-api .` then `docker run -p 8000:8000 fashion-twin-api`.
 2. Verify health probe: `curl https://<cloud-run-api-url>/v1/health` → `{"status":"ok",...}`.
 
@@ -54,10 +55,28 @@
 
 ## 4. Background Worker — Google Cloud Run (`fashion-twin-worker`)
 
-1. Deploy a second Cloud Run service from the same `api` image with `--min-instances 1 --no-allow-unauthenticated` running the `public.jobs` polling loop (`status in ('queued','running')`, max 3 retries with backoff, enforces `D-013` `$0.50/day` product circuit breaker and `D-020` Storage API deletion + unreachability checks).
-2. Bind the same Secret Manager secrets (`SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`, `SENTRY_DSN`, and post-R0 chosen vendor key(s)).
+Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in `public.jobs` and run by the worker (`python -m app.worker`). Demo users and local dev without Supabase keys still run jobs inside the API.
 
----
+1. Apply the queue migration first: `supabase/migrations/20261223000005_job_queue_worker.sql` (adds `claim_jobs`, `ai_usage_summary` and `jobs.locked_by`).
+2. Deploy the **same image** as a second service with the worker command:
+   ```bash
+   gcloud run deploy fashion-twin-worker \
+     --image gcr.io/<GCP_PROJECT>/fashion-twin-api:latest \
+     --region asia-south1 \
+     --command python --args=-m,app.worker \
+     --no-allow-unauthenticated \
+     --min-instances 1 --max-instances 3 \
+     --no-cpu-throttling \
+     --set-env-vars "^@^FASHION_TWIN_PROVIDER_MODE=fake@FASHION_TWIN_MONTHLY_SPEND_CAP_USD=10.00@NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co@NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>" \
+     --set-secrets "SUPABASE_SECRET_KEY=ft-supabase-secret:latest,SUPABASE_JWT_SECRET=ft-supabase-jwt:latest,SENTRY_DSN=ft-sentry-dsn:latest"
+   ```
+   - `--no-cpu-throttling` keeps CPU on between requests; without it Cloud Run pauses the polling loop.
+   - The worker answers `200 ok` on `$PORT`, which is all Cloud Run's startup check needs.
+   - Several workers are safe: `claim_jobs` uses `FOR UPDATE SKIP LOCKED`, so each job runs once.
+3. **How it stays inside each user's data:** for every job the worker signs a 5-minute token for that job's owner with `SUPABASE_JWT_SECRET` and does all wardrobe, storage and match work with it, under the same row-level security as the app. The secret key is used only for `jobs` and `ai_usage`. This needs the project's legacy JWT secret to still be accepted (Supabase → Project Settings → JWT Keys); if the project moves to asymmetric signing keys only, the worker needs a different way to act as a user.
+4. **Retries:** a running job holds a lease (`WORKER_LEASE_SECONDS`, default 120). If a worker dies, the job is picked up again after the lease, up to 3 times, then marked failed with `WORKER_LEASE_EXPIRED`. Provider errors keep the existing rules (retryable errors up to 3 times, malformed output once).
+5. **Tuning:** `WORKER_POLL_SECONDS` (default 1) and `WORKER_BATCH` (default 1).
+6. With the queue on, the API can scale past one instance: remove `--max-instances 1` from the API service once the worker is deployed.
 
 ## 5. Post-Deploy Verification & Rollback
 

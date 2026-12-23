@@ -178,7 +178,13 @@ python -m venv .venv
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Database migrations are in `supabase/migrations/`, and deployment (Vercel, Cloud Run, Supabase) is in [`docs/runbook-deploy.md`](docs/runbook-deploy.md).
+Without Supabase keys the backend runs jobs in memory, which is all local dev needs. With them, signed-in users' jobs go to a queue in Supabase and a separate worker runs them, so the API can scale to several servers:
+
+```bash
+.venv/bin/python -m app.worker
+```
+
+Database migrations are in `supabase/migrations/`, and deployment (Vercel, Cloud Run for the API and the worker, Supabase) is in [`docs/runbook-deploy.md`](docs/runbook-deploy.md).
 
 | Command | What it does |
 |---|---|
@@ -188,8 +194,8 @@ Database migrations are in `supabase/migrations/`, and deployment (Vercel, Cloud
 | `npm run verify:e2e` | Live Supabase check: sign in and consent, upload a garment, edit a tag that survives a refresh, then confirm a second user sees none of it. Needs two test accounts in `TEST_USER_A_EMAIL`/`TEST_USER_A_PASSWORD` and `TEST_USER_B_EMAIL`/`TEST_USER_B_PASSWORD`, listed in `VERIFY_ALLOWED_EMAILS`, and the app running. |
 
 ```text
-api/                     FastAPI backend: engines, pipelines, jobs, tests
-supabase/migrations/     database schema, security rules, deletion flow
+api/                     FastAPI backend and job worker: engines, pipelines, queue, tests
+supabase/migrations/     database schema, security rules, deletion flow, job queue
 web/
   src/app/(marketing)/   the landing page and film
   src/app/(app)/         the PWA screens
