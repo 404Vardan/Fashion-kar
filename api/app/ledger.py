@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from app.providers.interfaces import ProviderUsage
 from app.store import InMemoryStore, UsageRecord
 from app.taxonomy import load_quotas_config
+
+if TYPE_CHECKING:
+    from app.job_store import SupabaseJobStore
 
 
 class QuotaExceededError(RuntimeError):
@@ -88,13 +92,42 @@ class QuotaGuard:
         return direct_calls + len(succeeded_job_ids)
 
     def assert_within_quota(self, user_id: str, feature: str) -> None:
+        """In-memory check (local dev, CI, demo users)."""
+        self._evaluate(
+            feature,
+            monthly_spent=self.global_spend_this_month_usd(),
+            product_spent_today=self.product_spend_today_usd(),
+            used_today=lambda: self.used_today(user_id, feature),
+        )
+
+    async def check(
+        self, user_id: str, feature: str, remote: SupabaseJobStore | None = None
+    ) -> None:
+        """Same rules as assert_within_quota; with a Supabase store the totals come from
+        public.ai_usage, so they hold across every API and worker instance."""
+        if remote is None:
+            self.assert_within_quota(user_id, feature)
+            return
+        summary = await remote.usage_summary(user_id, feature)
+        self._evaluate(
+            feature,
+            monthly_spent=summary.month_spend_usd,
+            product_spent_today=summary.product_today_spend_usd,
+            used_today=lambda: summary.user_used_today,
+        )
+
+    def _evaluate(
+        self,
+        feature: str,
+        monthly_spent: float,
+        product_spent_today: float,
+        used_today,
+    ) -> None:
         monthly_cap = self.monthly_spend_cap_usd()
-        monthly_spent = self.global_spend_this_month_usd()
         if monthly_cap <= 0 or monthly_spent >= monthly_cap:
             raise SpendCircuitBreakerOpenError(spent_usd=monthly_spent, daily_limit_usd=monthly_cap)
 
         daily_breaker = self.daily_spend_limit_usd()
-        product_spent_today = self.product_spend_today_usd()
         if feature != "spike" and product_spent_today > daily_breaker:
             raise SpendCircuitBreakerOpenError(spent_usd=product_spent_today, daily_limit_usd=daily_breaker)
 
@@ -102,14 +135,19 @@ class QuotaGuard:
             return
 
         limit = self.get_limit(feature)
-        used = self.used_today(user_id, feature)
+        used = used_today()
         if used >= limit:
             raise QuotaExceededError(feature=feature, used=used, limit=limit)
 
 
 class UsageLedger:
-    def __init__(self, store: InMemoryStore) -> None:
+    """Records provider usage in memory; with a Supabase sink it also queues each record for
+    public.ai_usage, written by flush() (the pipelines call record() synchronously)."""
+
+    def __init__(self, store: InMemoryStore, sink: SupabaseJobStore | None = None) -> None:
         self.store = store
+        self.sink = sink
+        self.pending: list[UsageRecord] = []
 
     def record(
         self,
@@ -133,4 +171,16 @@ class UsageLedger:
             created_at=datetime.now(timezone.utc),
         )
         self.store.usage.append(rec)
+        if self.sink is not None:
+            self.pending.append(rec)
         return rec
+
+    async def flush(self) -> None:
+        if self.sink is None or not self.pending:
+            return
+        batch, self.pending = self.pending, []
+        try:
+            await self.sink.insert_usage(batch)
+        except Exception:
+            self.pending = batch + self.pending
+            raise

@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.engines.compatibility import InvalidSlotCombinationError, score_outfit
 from app.engines.stylist import suggest_outfits
+from app.job_store import SupabaseJobStore
 from app.jobs import JobRunner
 from app.ledger import QuotaExceededError, QuotaGuard, SpendCircuitBreakerOpenError, UsageLedger
 from app.pipelines.deletion import InMemoryStorageClient, StorageClient, SupabaseStorageClient, run_delete_data_job
@@ -49,6 +50,7 @@ def create_app(
     providers: ProviderBundle | None = None,
     storage_client: StorageClient | None = None,
     supabase_bridge: SupabaseUserBridge | None = None,
+    job_queue: SupabaseJobStore | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Fashion Twin API",
@@ -78,6 +80,9 @@ def create_app(
     quota_guard = QuotaGuard(app_store)
     ledger = UsageLedger(app_store)
     runner = JobRunner(app_store, quota_guard, ledger)
+    # Signed-in users' jobs go to public.jobs and run on the worker (python -m app.worker);
+    # demo users and local dev without Supabase keep running jobs in this process
+    queue = job_queue if job_queue is not None else SupabaseJobStore.from_env()
 
     app.state.store = app_store
     app.state.providers = app_providers
@@ -86,6 +91,20 @@ def create_app(
     app.state.quota_guard = quota_guard
     app.state.ledger = ledger
     app.state.runner = runner
+    app.state.job_queue = queue
+
+    def queue_for(auth: AuthContext) -> SupabaseJobStore | None:
+        return queue if (queue is not None and auth.is_supabase_user) else None
+
+    async def check_quota_or_raise(
+        user_id: str, feature: str, remote: SupabaseJobStore | None
+    ) -> None:
+        try:
+            await quota_guard.check(user_id, feature, remote=remote)
+        except SpendCircuitBreakerOpenError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        except QuotaExceededError as exc:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
 
     async def get_auth_context(
         authorization: str | None = Header(default=None),
@@ -155,6 +174,13 @@ def create_app(
     ) -> JobAcceptedResponse:
         user_id = auth.user_id
         idem = body.idempotency_key or f"garment:{','.join(body.image_ids)}"
+        remote = queue_for(auth)
+        if remote is not None:
+            await check_quota_or_raise(user_id, "garment_analyze", remote)
+            job, _ = await remote.create_or_get_job(
+                user_id, "garment_analyze", idem, {"image_ids": body.image_ids}
+            )
+            return JobAcceptedResponse(job_id=job.id, status=job.status, idempotency_key=job.idempotency_key)
         job, created = app_store.create_or_get_job(
             user_id=user_id,
             job_type="garment_analyze",
@@ -189,6 +215,16 @@ def create_app(
         user_id = auth.user_id
         idem = body.idempotency_key or f"insp:{body.image_id}"
         inspiration_id = str(uuid4())
+        remote = queue_for(auth)
+        if remote is not None:
+            await check_quota_or_raise(user_id, "inspiration_recreate", remote)
+            job, _ = await remote.create_or_get_job(
+                user_id,
+                "inspiration_recreate",
+                idem,
+                {"inspiration_id": inspiration_id, "image_id": body.image_id, "source_hint": body.source_hint},
+            )
+            return JobAcceptedResponse(job_id=job.id, status=job.status, idempotency_key=job.idempotency_key)
         job, created = app_store.create_or_get_job(
             user_id=user_id,
             job_type="inspiration_recreate",
@@ -234,6 +270,19 @@ def create_app(
         inspiration_id: str,
         auth: AuthContext = Depends(get_auth_context),
     ) -> InspirationResultResponse:
+        remote = queue_for(auth)
+        if remote is not None:
+            rjob = await remote.find_inspiration_job(auth.user_id, inspiration_id)
+            if rjob is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inspiration not found")
+            res = rjob.result or {}
+            state = {"succeeded": "ready", "failed": "failed", "cancelled": "failed"}.get(rjob.status, "pending")
+            return InspirationResultResponse(
+                inspiration_id=inspiration_id,
+                status=state,  # type: ignore[arg-type]
+                detected_garments=res.get("detected_garments", []) if state == "ready" else [],
+                options=res.get("options", []) if state == "ready" else [],
+            )
         rec = app_store.inspirations.get(inspiration_id)
         if not rec or rec.user_id != auth.user_id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inspiration not found")
@@ -276,12 +325,8 @@ def create_app(
         auth: AuthContext = Depends(get_auth_context),
     ) -> StylistSuggestResponse:
         user_id = auth.user_id
-        try:
-            quota_guard.assert_within_quota(user_id, "stylist_suggest")
-        except SpendCircuitBreakerOpenError as exc:
-            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
-        except QuotaExceededError as exc:
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+        remote = queue_for(auth)
+        await check_quota_or_raise(user_id, "stylist_suggest", remote)
 
         if auth.is_supabase_user and auth.bearer_token:
             wardrobe = await app_sb_bridge.list_wardrobe(user_id, auth.bearer_token)
@@ -293,8 +338,10 @@ def create_app(
             raining=body.raining,
         )
         reply, cards, usages = await suggest_outfits(wardrobe, body.prompt, app_providers.explainer, ctx)
+        req_ledger = UsageLedger(app_store, sink=remote) if remote is not None else ledger
         for u in usages:
-            ledger.record(user_id, "stylist_suggest", u, succeeded=True)
+            req_ledger.record(user_id, "stylist_suggest", u, succeeded=True)
+        await req_ledger.flush()
         return StylistSuggestResponse(reply=reply, outfits=cards)
 
     @app.get("/v1/jobs/{job_id}", response_model=JobStatusResponse, tags=["jobs"])
@@ -302,7 +349,8 @@ def create_app(
         job_id: str,
         auth: AuthContext = Depends(get_auth_context),
     ) -> JobStatusResponse:
-        job = app_store.get_job(auth.user_id, job_id)
+        remote = queue_for(auth)
+        job = await remote.get_job(auth.user_id, job_id) if remote is not None else app_store.get_job(auth.user_id, job_id)
         if not job:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
         return JobStatusResponse(
@@ -325,15 +373,22 @@ def create_app(
     ) -> JobAcceptedResponse:
         user_id = auth.user_id
         idem = f"delete:{body.scope}:{uuid4().hex}"
-        job, _ = app_store.create_or_get_job(
-            user_id=user_id,
-            job_type="delete_data",
-            idempotency_key=idem,
-            payload={
-                "scope": body.scope,
-                "targeted_item_count": len(body.item_ids or []),
-            },
-        )
+        delete_payload = {
+            "scope": body.scope,
+            "targeted_item_count": len(body.item_ids or []),
+        }
+        # Deletion runs right away in this request; with Supabase the job row is still kept in
+        # public.jobs so its outcome survives restarts (the purge RPC preserves this row)
+        remote = queue_for(auth)
+        if remote is not None:
+            job, _ = await remote.create_or_get_job(user_id, "delete_data", idem, delete_payload)
+        else:
+            job, _ = app_store.create_or_get_job(
+                user_id=user_id,
+                job_type="delete_data",
+                idempotency_key=idem,
+                payload=delete_payload,
+            )
         active_storage: StorageClient = app_storage
         sb_url = os.getenv("NEXT_PUBLIC_SUPABASE_URL", "").strip()
         sb_pub = os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "").strip()
@@ -356,6 +411,8 @@ def create_app(
             user_bearer_token=user_token,
             supabase_publishable_key=sb_pub or None,
         )
+        if remote is not None:
+            await remote.save_job(job)
         return JobAcceptedResponse(job_id=job.id, status=job.status, idempotency_key=job.idempotency_key)
 
     return app

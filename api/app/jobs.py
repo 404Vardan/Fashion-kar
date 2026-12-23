@@ -5,11 +5,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.ledger import QuotaExceededError, QuotaGuard, SpendCircuitBreakerOpenError, UsageLedger
 from app.providers.interfaces import MalformedProviderOutputError, ProviderError, ProviderUsage
 from app.store import InMemoryStore, JobRecord
+
+if TYPE_CHECKING:
+    from app.job_store import SupabaseJobStore
 
 
 class JobRunner:
@@ -21,7 +24,9 @@ class JobRunner:
         quota_guard: QuotaGuard,
         ledger: UsageLedger,
         backoff_seconds: float = 0.01,
+        remote: SupabaseJobStore | None = None,
     ) -> None:
+        self.remote = remote
         self.store = store
         self.quota_guard = quota_guard
         self.ledger = ledger
@@ -37,7 +42,7 @@ class JobRunner:
             return job
 
         try:
-            self.quota_guard.assert_within_quota(job.user_id, feature)
+            await self.quota_guard.check(job.user_id, feature, remote=self.remote)
         except SpendCircuitBreakerOpenError as exc:
             job.status = "failed"
             job.error_code = "SPEND_CIRCUIT_BREAKER_OPEN"
