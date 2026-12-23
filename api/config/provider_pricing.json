@@ -1,0 +1,11 @@
+{
+  "version": "0.1.0-spike",
+  "models": {
+    "gemini-2.5-flash": { "input_per_1m_usd": 0.15, "output_per_1m_usd": 0.60 },
+    "gpt-4.1-mini": { "input_per_1m_usd": 0.40, "output_per_1m_usd": 1.60 },
+    "claude-sonnet-4-5": { "input_per_1m_usd": 3.00, "output_per_1m_usd": 15.00 },
+    "segformer_b2_clothes": { "per_image_usd": 0.002 },
+    "jina-clip-v2": { "per_image_usd": 0.0005 },
+    "Marqo/marqo-fashionSigLIP": { "per_image_usd": 0.0004 }
+  }
+}

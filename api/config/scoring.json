@@ -1,0 +1,53 @@
+{
+  "version": "0.1.0-provisional",
+  "matching": {
+    "weights": {
+      "embedding": 0.50,
+      "color": 0.30,
+      "pattern": 0.10,
+      "fit_style": 0.10
+    },
+    "thresholds": {
+      "exact": 0.85,
+      "close": 0.70,
+      "substitute": 0.55
+    },
+    "delta_e_2000_max": 45.0
+  },
+  "compatibility": {
+    "weights": {
+      "color": 0.25,
+      "style_formality": 0.20,
+      "silhouette_fit": 0.15,
+      "occasion": 0.15,
+      "pattern": 0.10,
+      "footwear": 0.10,
+      "weather": 0.05
+    },
+    "accessory_max_bonus": 5.0,
+    "personal_adjustment_bounds": [-10.0, 10.0],
+    "qualitative_labels": [
+      { "min_score": 85.0, "label": "Great match" },
+      { "min_score": 70.0, "label": "Works well" },
+      { "min_score": 50.0, "label": "Needs a tweak" },
+      { "min_score": 0.0, "label": "Clashes" }
+    ]
+  },
+  "slot_rules": {
+    "max_per_slot": {
+      "top": 1,
+      "bottom": 1,
+      "one_piece": 1,
+      "outer": 1,
+      "footwear": 1,
+      "bag": 1,
+      "accessory": null
+    },
+    "one_piece_excludes_slots": ["top", "bottom"],
+    "one_piece_exceptions_from_set_templates": ["saree_set"],
+    "outer_allowed_with": [["top", "bottom"], ["one_piece"]],
+    "footwear_optional_occasions": ["workout_at_home", "workout at home"],
+    "missing_footwear_score": 45.0,
+    "optional_missing_footwear_score": 88.0
+  }
+}

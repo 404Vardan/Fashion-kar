@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0-beta",
+  "daily_limits": {
+    "garment_analyze": 50,
+    "inspiration_recreate": 20,
+    "stylist_suggest": 30
+  },
+  "default_monthly_spend_cap_usd": 10.0,
+  "daily_circuit_breaker_multiplier": 1.5
+}

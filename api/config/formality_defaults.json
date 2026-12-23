@@ -1,0 +1,222 @@
+{
+  "version": "1.1.0",
+  "fallback_formality": 2,
+  "categories": {
+    "shirt": {
+      "default": 2,
+      "subcategories": { "dress_shirt": 3, "oxford": 2, "overshirt": 1, "linen_shirt": 2 }
+    },
+    "t_shirt": {
+      "default": 1,
+      "subcategories": { "crew_neck": 1, "v_neck": 1, "oversized_tee": 1, "henley": 1 }
+    },
+    "polo": {
+      "default": 1,
+      "subcategories": { "knit_polo": 2, "pique_polo": 1 }
+    },
+    "blouse": {
+      "default": 2,
+      "subcategories": { "button_down": 3, "peplum": 2, "wrap_top": 2 }
+    },
+    "crop_top": {
+      "default": 1,
+      "subcategories": { "ribbed": 1, "tank": 1, "halter": 2 }
+    },
+    "sweater": {
+      "default": 2,
+      "subcategories": { "pullover": 2, "turtleneck": 3, "knit_vest": 2 }
+    },
+    "hoodie": {
+      "default": 0,
+      "subcategories": { "pullover_hoodie": 0, "zip_hoodie": 0, "sweatshirt": 1 }
+    },
+    "jeans": {
+      "default": 1,
+      "subcategories": { "slim_jeans": 2, "straight_jeans": 1, "wide_leg_jeans": 1, "baggy_jeans": 1 }
+    },
+    "trousers": {
+      "default": 2,
+      "subcategories": { "chinos": 2, "pleated_trousers": 3, "relaxed_trousers": 2, "formal_trousers": 3 }
+    },
+    "cargo_pants": {
+      "default": 1,
+      "subcategories": { "utility_cargo": 1, "parachute_pants": 1 }
+    },
+    "shorts": {
+      "default": 1,
+      "subcategories": { "chino_shorts": 1, "denim_shorts": 1, "athletic_shorts": 0 }
+    },
+    "skirt": {
+      "default": 2,
+      "subcategories": { "mini_skirt": 1, "midi_skirt": 2, "maxi_skirt": 2, "pleated_skirt": 2 }
+    },
+    "joggers": {
+      "default": 1,
+      "subcategories": { "joggers": 1, "track_pants": 0 }
+    },
+    "leggings": {
+      "default": 0,
+      "subcategories": {}
+    },
+    "dress": {
+      "default": 2,
+      "subcategories": { "casual_dress": 1, "midi_dress": 2, "maxi_dress": 2, "cocktail_dress": 3 }
+    },
+    "jumpsuit": {
+      "default": 2,
+      "subcategories": { "utility_jumpsuit": 1, "romper": 1, "formal_jumpsuit": 3 }
+    },
+    "jacket": {
+      "default": 2,
+      "subcategories": { "denim_jacket": 1, "bomber": 1, "leather_jacket": 2, "puffer": 1, "overshirt_jacket": 1 }
+    },
+    "blazer": {
+      "default": 3,
+      "subcategories": { "structured_blazer": 3, "relaxed_blazer": 2, "tweed_blazer": 3 }
+    },
+    "coat": {
+      "default": 3,
+      "subcategories": { "trench_coat": 3, "overcoat": 3, "wool_coat": 3 }
+    },
+    "cardigan": {
+      "default": 2,
+      "subcategories": { "knit_cardigan": 2, "cropped_cardigan": 2 }
+    },
+    "kurta": {
+      "default": 2,
+      "subcategories": { "straight_kurta": 2, "anarkali_kurta": 3, "short_kurta": 2, "pathani_kurta": 2 }
+    },
+    "choli": {
+      "default": 3,
+      "subcategories": { "lehenga_choli": 4, "saree_blouse": 3, "indo_western_blouse": 3 }
+    },
+    "short_kurti": {
+      "default": 2,
+      "subcategories": { "chikankari_kurti": 2, "printed_kurti": 1 }
+    },
+    "saree": {
+      "default": 3,
+      "subcategories": { "silk_saree": 4, "cotton_saree": 2, "organza_saree": 3, "pre_draped_saree": 3 }
+    },
+    "ethnic_gown": {
+      "default": 3,
+      "subcategories": { "anarkali_gown": 3, "indo_western_gown": 3 }
+    },
+    "lehenga_skirt": {
+      "default": 4,
+      "subcategories": { "bridal_lehenga": 4, "festive_lehenga": 3, "indo_western_lehenga": 3 }
+    },
+    "salwar": {
+      "default": 2,
+      "subcategories": { "patiala": 2, "afghani_salwar": 2 }
+    },
+    "churidar": {
+      "default": 3,
+      "subcategories": { "cotton_churidar": 2, "silk_churidar": 3 }
+    },
+    "palazzo": {
+      "default": 2,
+      "subcategories": { "flared_palazzo": 2, "straight_palazzo": 2 }
+    },
+    "dhoti_pants": {
+      "default": 3,
+      "subcategories": { "festive_dhoti": 3, "draped_dhoti": 3 }
+    },
+    "pyjama": {
+      "default": 2,
+      "subcategories": { "kurta_pyjama": 2, "straight_pyjama": 2 }
+    },
+    "sherwani": {
+      "default": 4,
+      "subcategories": { "classic_sherwani": 4, "achkan": 4, "indo_western_sherwani": 4 }
+    },
+    "nehru_jacket": {
+      "default": 3,
+      "subcategories": { "bundi_vest": 3, "embroidered_nehru": 3 }
+    },
+    "bandhgala": {
+      "default": 4,
+      "subcategories": { "jodhpuri_suit_jacket": 4, "velvet_bandhgala": 4 }
+    },
+    "dupatta": {
+      "default": 3,
+      "subcategories": { "banarasi_dupatta": 4, "organza_dupatta": 3, "phulkari_dupatta": 3 }
+    },
+    "juttis": {
+      "default": 3,
+      "subcategories": { "embroidered_jutti": 3, "leather_mojari": 3 }
+    },
+    "kolhapuris": {
+      "default": 2,
+      "subcategories": { "classic_kolhapuri": 2, "heeled_kolhapuri": 2 }
+    },
+    "potli": {
+      "default": 3,
+      "subcategories": { "embroidered_potli": 4, "batua": 3 }
+    },
+    "sneakers": {
+      "default": 1,
+      "subcategories": { "minimal_leather": 2, "chunky": 1, "running_lifestyle": 0, "canvas": 1 }
+    },
+    "loafers": {
+      "default": 3,
+      "subcategories": { "penny_loafer": 3, "derby": 3, "oxford_shoe": 4, "mule": 2 }
+    },
+    "heels": {
+      "default": 3,
+      "subcategories": { "block_heel": 2, "stiletto": 4, "kitten_heel": 3, "wedge": 2 }
+    },
+    "sandals": {
+      "default": 1,
+      "subcategories": { "strappy_sandal": 2, "slides": 0, "flats": 1 }
+    },
+    "boots": {
+      "default": 2,
+      "subcategories": { "chelsea_boot": 3, "combat_boot": 1, "ankle_boot": 2 }
+    },
+    "backpack": {
+      "default": 1,
+      "subcategories": { "everyday_backpack": 1, "leather_backpack": 2 }
+    },
+    "handbag": {
+      "default": 2,
+      "subcategories": { "shoulder_bag": 2, "satchel": 3, "clutch": 3 }
+    },
+    "sling_bag": {
+      "default": 1,
+      "subcategories": { "crossbody": 1, "belt_bag": 1 }
+    },
+    "tote": {
+      "default": 2,
+      "subcategories": { "canvas_tote": 1, "structured_tote": 2 }
+    },
+    "watch": {
+      "default": 2,
+      "subcategories": { "analog_minimal": 3, "chronograph": 2, "smartwatch": 1 }
+    },
+    "belt": {
+      "default": 2,
+      "subcategories": { "leather_belt": 3, "woven_belt": 1 }
+    },
+    "sunglasses": {
+      "default": 1,
+      "subcategories": { "wayfarer": 1, "aviator": 1, "cat_eye": 2, "rectangular": 1 }
+    },
+    "jewellery": {
+      "default": 3,
+      "subcategories": { "earrings": 3, "necklace": 3, "bangles": 3, "ring": 2 }
+    },
+    "scarf": {
+      "default": 2,
+      "subcategories": { "silk_scarf": 3, "wool_stole": 2 }
+    },
+    "cap": {
+      "default": 0,
+      "subcategories": { "baseball_cap": 0, "bucket_hat": 0, "beanie": 0 }
+    },
+    "tie": {
+      "default": 3,
+      "subcategories": { "necktie": 3, "bow_tie": 4 }
+    }
+  }
+}
