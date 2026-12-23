@@ -1,0 +1,8 @@
+# Build context is the repo root; only api/ and taxonomy/ are needed
+*
+!api/pyproject.toml
+!api/app/
+!api/config/
+!taxonomy/
+**/__pycache__
+**/*.pyc

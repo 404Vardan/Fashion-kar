@@ -157,7 +157,7 @@ Bold and saturated, the way a fit looks on your feed: peacock-teal ground, kora 
 
 ## Run it
 
-[![Web checks](https://github.com/404Vardan/Fashion-kar/actions/workflows/web.yml/badge.svg)](https://github.com/404Vardan/Fashion-kar/actions/workflows/web.yml)
+[![Web checks](https://github.com/404Vardan/Fashion-kar/actions/workflows/web.yml/badge.svg)](https://github.com/404Vardan/Fashion-kar/actions/workflows/web.yml) [![API checks](https://github.com/404Vardan/Fashion-kar/actions/workflows/api.yml/badge.svg)](https://github.com/404Vardan/Fashion-kar/actions/workflows/api.yml)
 
 You need Node.js 18.18 or newer.
 
@@ -169,6 +169,17 @@ npm run dev
 
 Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app runs in local demo mode. A deployed build without `NEXT_PUBLIC_API_BASE_URL` keeps the wardrobe working and marks the AI screens (Recreate, Outfit builder, Stylist) as coming soon. To connect real services, copy `.env.example` from the repo root to `web/.env.local` and fill it in.
 
+The AI backend (FastAPI, Python 3.12) lives in `api/`. Run it in a second terminal and the Recreate, Outfit builder and Stylist screens light up:
+
+```bash
+cd api
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"   # Windows: .venv\Scripts\pip
+.venv/bin/uvicorn app.main:app --port 8000
+```
+
+Database migrations are in `supabase/migrations/`, and deployment (Vercel, Cloud Run, Supabase) is in [`docs/runbook-deploy.md`](docs/runbook-deploy.md).
+
 | Command | What it does |
 |---|---|
 | `npm run build` | Production build, then checks that the app shell contains no Three.js. |
@@ -177,6 +188,8 @@ Then open [localhost:3000](http://localhost:3000). Without Supabase keys the app
 | `npm run verify:e2e` | Live Supabase check: sign in and consent, upload a garment, edit a tag that survives a refresh, then confirm a second user sees none of it. Needs two test accounts in `TEST_USER_A_EMAIL`/`TEST_USER_A_PASSWORD` and `TEST_USER_B_EMAIL`/`TEST_USER_B_PASSWORD`, listed in `VERIFY_ALLOWED_EMAILS`, and the app running. |
 
 ```text
+api/                     FastAPI backend: engines, pipelines, jobs, tests
+supabase/migrations/     database schema, security rules, deletion flow
 web/
   src/app/(marketing)/   the landing page and film
   src/app/(app)/         the PWA screens

@@ -34,17 +34,20 @@
 
 ## 3. Backend API — Google Cloud Run (`fashion-twin-api`)
 
-1. Build & push container from `api/` (and copy `taxonomy/taxonomy.json` into the image):
+1. Build & push the container. Run this from the **repo root**: `api/Dockerfile` copies `taxonomy/` in beside `api/`, and `api/cloudbuild.yaml` passes the right Dockerfile and context:
    ```bash
-   gcloud builds submit --tag gcr.io/<GCP_PROJECT>/fashion-twin-api:latest ./api
+   gcloud builds submit --config api/cloudbuild.yaml --substitutions _IMAGE=gcr.io/<GCP_PROJECT>/fashion-twin-api:latest .
    gcloud run deploy fashion-twin-api \
      --image gcr.io/<GCP_PROJECT>/fashion-twin-api:latest \
      --region asia-south1 \
      --allow-unauthenticated \
      --port 8000 \
-     --set-env-vars "FASHION_TWIN_PROVIDER_MODE=fake,FASHION_TWIN_MONTHLY_SPEND_CAP_USD=10.00,NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co" \
+     --max-instances 1 \
+     --set-env-vars "^@^FASHION_TWIN_PROVIDER_MODE=fake@FASHION_TWIN_MONTHLY_SPEND_CAP_USD=10.00@NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co@CORS_ALLOW_ORIGINS=https://<your-vercel-domain>" \
      --set-secrets "SUPABASE_SECRET_KEY=ft-supabase-secret:latest,SUPABASE_JWT_SECRET=ft-supabase-jwt:latest,SENTRY_DSN=ft-sentry-dsn:latest"
    ```
+   `--max-instances 1` matters for now: jobs and results live in memory (`app/store.py`), so a second instance would not see the first one's jobs. `CORS_ALLOW_ORIGINS` lets the Vercel site call the API. The `^@^` prefix makes `@` the separator between variables, so `CORS_ALLOW_ORIGINS` can itself list several domains separated by commas.
+   To try the image locally: `docker build -f api/Dockerfile -t fashion-twin-api .` then `docker run -p 8000:8000 fashion-twin-api`.
 2. Verify health probe: `curl https://<cloud-run-api-url>/v1/health` → `{"status":"ok",...}`.
 
 ---
