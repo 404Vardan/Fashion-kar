@@ -9,6 +9,7 @@ import {
   type StylistSuggestResponse,
 } from "@/lib/api/client";
 import { ApiNotice } from "@/components/ApiNotice";
+import { ScoreCount } from "@/components/fx/ScoreCount";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import { SHOW_NUMERIC_SCORES } from "@/lib/taxonomy";
 
@@ -89,7 +90,7 @@ export default function StylistPage() {
       )}
 
       {response && (
-        <div className="space-y-3">
+        <div className="fx-stagger space-y-3">
           <p className="rounded-2xl bg-zinc-100 p-3 text-xs text-zinc-800">
             {response.reply}
           </p>
@@ -104,7 +105,7 @@ export default function StylistPage() {
                 </h2>
                 {SHOW_NUMERIC_SCORES && (
                   <span className="text-xs font-semibold text-zinc-600">
-                    {Math.round(card.score.total_score)}/100
+                    <ScoreCount value={card.score.total_score} />
                   </span>
                 )}
               </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Layers, Shirt } from "lucide-react";
 import {
@@ -10,6 +10,8 @@ import {
   type OutfitScoreResponse,
 } from "@/lib/api/client";
 import { ApiNotice } from "@/components/ApiNotice";
+import { ScoreCount } from "@/components/fx/ScoreCount";
+import { celebrate } from "@/lib/fx";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import {
   listWardrobeItems,
@@ -28,6 +30,7 @@ export default function OutfitBuilderPage() {
   const [occasion, setOccasion] = useState("casual");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveButtonRef = useRef<HTMLButtonElement | null>(null);
   const [error, setError] = useState<{ msg: string; quota: boolean; paused: boolean } | null>(null);
   const [score, setScore] = useState<OutfitScoreResponse | null>(null);
   const [saved, setSaved] = useState(false);
@@ -114,6 +117,7 @@ export default function OutfitBuilderPage() {
         source: "manual",
       });
       setSaved(true);
+      celebrate(saveButtonRef.current);
     } catch (err) {
       setError({
         msg: err instanceof Error ? err.message : "Could not save outfit.",
@@ -210,7 +214,7 @@ export default function OutfitBuilderPage() {
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-2.5">
+          <section className="fx-stagger grid grid-cols-2 gap-2.5">
             {wardrobe.map((item) => {
               const active = selectedIds.includes(item.id);
               return (
@@ -220,7 +224,7 @@ export default function OutfitBuilderPage() {
                   onClick={() => toggleItem(item.id)}
                   className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3 text-left transition-colors ${
                     active
-                      ? "border-zinc-950 bg-zinc-950 text-white"
+                      ? "fx-picked border-zinc-950 bg-zinc-950 text-white"
                       : "border-zinc-200 bg-white text-zinc-900"
                   }`}
                 >
@@ -261,14 +265,17 @@ export default function OutfitBuilderPage() {
       )}
 
       {score && (
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3">
+        <section
+          key={`${score.total_score}-${selectedIds.join(",")}`}
+          className="fx-arrive rounded-2xl border border-zinc-200 bg-white p-4 space-y-3"
+        >
           <div className="flex items-center justify-between">
             <span className="text-base font-bold text-zinc-950">
               {score.qualitative_label}
             </span>
             {SHOW_NUMERIC_SCORES && (
               <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold">
-                {Math.round(score.total_score)}/100
+                <ScoreCount value={score.total_score} />
               </span>
             )}
           </div>
@@ -288,6 +295,7 @@ export default function OutfitBuilderPage() {
             ))}
           </div>
           <button
+            ref={saveButtonRef}
             type="button"
             disabled={saving || saved}
             onClick={() => void handleSaveOutfit()}

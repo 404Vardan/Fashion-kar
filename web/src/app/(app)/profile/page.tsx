@@ -28,6 +28,7 @@ import {
   type AuthProfileContext,
 } from "@/lib/supabase/data";
 import { TAXONOMY } from "@/lib/taxonomy";
+import { celebrate } from "@/lib/fx";
 
 export default function ProfilePage() {
   const [authCtx, setAuthCtx] = useState<AuthProfileContext | null>(null);
@@ -87,6 +88,7 @@ export default function ProfilePage() {
       setSavedNotice(
         `Consents (${CURRENT_CONSENT_VERSION}) and style preferences saved.`
       );
+      celebrate(document.querySelector("[data-fx-consents]"), 12);
     } catch (err) {
       setError({
         msg: err instanceof Error ? err.message : "Failed to save consents.",
@@ -428,7 +430,7 @@ export default function ProfilePage() {
                     onClick={() => toggleStyle(tag)}
                     className={`min-h-[44px] rounded-full border px-3.5 text-xs font-medium capitalize ${
                       active
-                        ? "border-zinc-950 bg-zinc-950 text-white"
+                        ? "fx-picked border-zinc-950 bg-zinc-950 text-white"
                         : "border-zinc-200 bg-zinc-50 text-zinc-700"
                     }`}
                   >
@@ -438,6 +440,7 @@ export default function ProfilePage() {
               })}
             </div>
             <button
+              data-fx-consents
               type="button"
               disabled={saving}
               onClick={saveConsents}
