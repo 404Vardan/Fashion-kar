@@ -53,6 +53,13 @@
 
 ---
 
+### Real AI (Gemini)
+
+Set `FASHION_TWIN_PROVIDER_MODE=gemini` on **both** the API and the worker, and add the key as a secret: `--set-secrets "...,GEMINI_API_KEY=ft-gemini-key:latest"`. Optional: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) and `GEMINI_THINKING_LEVEL`.
+- The key must come from a Google Cloud project **with billing enabled**. On the free tier Google may use what we send to improve its products, which the beta consent text does not allow.
+- Gemini handles garment detection, attributes and outfit explanations. Background removal, embeddings and try-on remain simulated until their providers are chosen.
+- Before switching production over, run the real-photo evaluation: `python -m app.spikes.vision_eval --dataset <labels.json> --mode gemini --max-spend-usd 0.50 --yes`.
+
 ## 4. Background Worker — Google Cloud Run (`fashion-twin-worker`)
 
 Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in `public.jobs` and run by the worker (`python -m app.worker`). Demo users and local dev without Supabase keys still run jobs inside the API.
