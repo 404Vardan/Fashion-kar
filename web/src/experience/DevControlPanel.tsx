@@ -28,7 +28,8 @@ export function DevControlPanel({
     }
   }, []);
 
-  if (process.env.NODE_ENV === "production" && !debugQuery) {
+  // Developer tool only: never shown unless the URL asks for it (?debug=1)
+  if (!debugQuery) {
     return null;
   }
 
