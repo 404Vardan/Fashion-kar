@@ -222,3 +222,215 @@ body {
 .ft-hero-line.ft-rise {
   animation: none;
 }
+
+/* ---------------------------------------------------------------------------
+   App interaction effects (lib/fx.ts). CSS + Web Animations only: no WebGL.
+   ------------------------------------------------------------------------- */
+
+/* Screens glide in on every navigation (app/(app)/template.tsx) */
+.fx-page {
+  animation: fx-page-in 420ms cubic-bezier(.16, .84, .3, 1) both;
+}
+@keyframes fx-page-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* Lists and grids deal in card by card when they appear */
+.fx-stagger > * {
+  animation: fx-deal 460ms cubic-bezier(.16, .84, .3, 1) both;
+}
+.fx-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.fx-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.fx-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.fx-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.fx-stagger > *:nth-child(6) { animation-delay: 225ms; }
+.fx-stagger > *:nth-child(n + 7) { animation-delay: 270ms; }
+@keyframes fx-deal {
+  from { opacity: 0; transform: translateY(14px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Buttons give a little under the finger */
+.fx-shell button:not(:disabled),
+.fx-shell a[href] {
+  transition: transform 160ms cubic-bezier(.3, .7, .4, 1.4), background-color 160ms, border-color 160ms, color 160ms;
+}
+.fx-shell button:not(:disabled):active,
+.fx-shell a[href]:active {
+  transform: scale(.965);
+}
+
+/* Picking a chip or a piece: a quick pop with a pink halo */
+.fx-picked {
+  animation: fx-pop 380ms cubic-bezier(.3, .7, .4, 1.5);
+}
+@keyframes fx-pop {
+  0% { transform: scale(.92); box-shadow: 0 0 0 0 rgb(232 49 122 / .45); }
+  60% { transform: scale(1.04); box-shadow: 0 0 0 6px rgb(232 49 122 / 0); }
+  100% { transform: scale(1); }
+}
+
+/* Photos develop from a soft blur when they load */
+.fx-develop {
+  opacity: 0;
+  filter: blur(8px) saturate(.4);
+  transform: scale(1.04);
+  transition: opacity 500ms ease-out, filter 700ms ease-out, transform 700ms cubic-bezier(.16, .84, .3, 1);
+}
+.fx-develop[data-loaded="true"] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Waiting on the AI: woven threads slide across the placeholder */
+.fx-weave {
+  position: relative;
+  overflow: hidden;
+  background-color: rgb(228 228 231 / .7);
+}
+.fx-weave::before,
+.fx-weave::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.fx-weave::before {
+  background: repeating-linear-gradient(45deg, rgb(255 255 255 / .0) 0 7px, rgb(255 255 255 / .45) 7px 8px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / .0) 0 7px, rgb(255 255 255 / .3) 7px 8px);
+  background-size: 22px 22px;
+  animation: fx-weave-drift 1.6s linear infinite;
+}
+.fx-weave::after {
+  background: linear-gradient(100deg, transparent 20%, rgb(232 49 122 / .14) 42%, rgb(15 124 131 / .14) 58%, transparent 80%);
+  transform: translateX(-100%);
+  animation: fx-weave-sweep 1.5s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+@keyframes fx-weave-drift { to { background-position: 22px 0, -22px 0; } }
+@keyframes fx-weave-sweep { to { transform: translateX(100%); } }
+
+/* A result that just landed: a stitched outline runs round it once */
+.fx-arrive {
+  animation: fx-arrive 900ms cubic-bezier(.16, .84, .3, 1) both;
+}
+@keyframes fx-arrive {
+  0% { opacity: 0; transform: translateY(12px) scale(.98); box-shadow: 0 0 0 0 rgb(232 49 122 / .0); }
+  45% { opacity: 1; box-shadow: 0 0 0 3px rgb(232 49 122 / .35); }
+  100% { transform: none; box-shadow: 0 0 0 0 rgb(232 49 122 / 0); }
+}
+
+/* Bottom nav: the active tab's icon hops and a stitch draws under it */
+.fx-tab-active svg {
+  animation: fx-hop 420ms cubic-bezier(.3, .7, .4, 1.6);
+}
+.fx-tab-stitch {
+  height: 2px;
+  width: 18px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #e8317a 0 4px, transparent 4px 6px);
+  transform-origin: left;
+  animation: fx-stitch 360ms cubic-bezier(.16, .84, .3, 1) both;
+}
+@keyframes fx-hop {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-4px) scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes fx-stitch { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Effect particles (lib/fx.ts) */
+.fx-particle,
+.fx-ring {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.fx-sequin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 18%, var(--fx-c) 40%);
+}
+.fx-petal {
+  width: 13px;
+  height: 8px;
+  border-radius: 10px 0;
+  background: var(--fx-c);
+}
+.fx-thread {
+  width: 18px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--fx-c);
+}
+.fx-ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--fx-c, #e8317a);
+}
+
+/* Recreate "match locked" (components/fx/MatchBurst.tsx) */
+.fx-match-thread {
+  fill: none;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: fx-match-pull 620ms cubic-bezier(.6, 0, .2, 1) forwards;
+}
+.fx-match-ring {
+  fill: none;
+  stroke: #e8317a;
+  stroke-width: 2;
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-match-knot 520ms 560ms cubic-bezier(.3, .7, .4, 1.6) forwards;
+}
+.fx-match-core {
+  fill: #f6ecdd;
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-match-knot 400ms 640ms cubic-bezier(.3, .7, .4, 1.6) forwards;
+}
+.fx-match-label {
+  opacity: 0;
+  animation: ft-fade 300ms 800ms ease-out forwards;
+}
+@keyframes fx-match-pull {
+  0% { stroke-dashoffset: 160; opacity: .3; }
+  70% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: .9; }
+}
+@keyframes fx-match-knot {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-page,
+  .fx-stagger > *,
+  .fx-picked,
+  .fx-arrive,
+  .fx-tab-active svg,
+  .fx-tab-stitch,
+  .fx-match-thread,
+  .fx-match-ring,
+  .fx-match-core,
+  .fx-match-label,
+  .fx-weave::before,
+  .fx-weave::after {
+    animation: none !important;
+  }
+  .fx-match-thread { stroke-dashoffset: 0; }
+  .fx-match-ring,
+  .fx-match-core { transform: none; }
+  .fx-match-label { opacity: 1; }
+  .fx-develop { transition: none; opacity: 1; filter: none; transform: none; }
+  .fx-shell button:not(:disabled):active,
+  .fx-shell a[href]:active { transform: none; }
+}

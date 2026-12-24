@@ -1,5 +1,6 @@
 import { BottomNav } from "@/components/BottomNav";
 import { OfflineBanner } from "@/components/StateCard";
+import { FxLayer } from "@/components/fx/FxLayer";
 
 export default function AppShellLayout({
   children,
@@ -9,7 +10,8 @@ export default function AppShellLayout({
   return (
     <>
       <OfflineBanner />
-      <main className="mx-auto min-h-screen max-w-md px-4 pb-24 pt-5">
+      <FxLayer />
+      <main className="fx-shell mx-auto min-h-screen max-w-md px-4 pb-24 pt-5">
         {children}
       </main>
       <BottomNav />

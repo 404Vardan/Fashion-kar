@@ -30,13 +30,18 @@ export function BottomNav() {
               href={href}
               className={`flex min-h-[44px] min-w-[56px] flex-col items-center justify-center rounded-xl px-2 py-1 text-[11px] font-medium transition-colors ${
                 active
-                  ? "text-zinc-950 font-semibold"
+                  ? "fx-tab-active text-zinc-950 font-semibold"
                   : "text-zinc-500 hover:text-zinc-800"
               }`}
               aria-current={active ? "page" : undefined}
             >
               <Icon className="h-5 w-5 mb-0.5" strokeWidth={active ? 2.2 : 1.75} />
               <span>{label}</span>
+              {active ? (
+                <span aria-hidden="true" className="fx-tab-stitch mt-0.5" />
+              ) : (
+                <span aria-hidden="true" className="mt-0.5 h-[2px]" />
+              )}
             </Link>
           );
         })}

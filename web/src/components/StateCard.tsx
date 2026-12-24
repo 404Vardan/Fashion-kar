@@ -36,7 +36,7 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-20 w-full animate-pulse rounded-2xl bg-zinc-200/70"
+          className="fx-weave h-20 w-full rounded-2xl"
         />
       ))}
     </div>
