@@ -22,6 +22,7 @@ from app.providers.interfaces import (
     ProviderUsage,
     sanitize_untrusted_text,
 )
+from app.providers.adapters.gemini import GeminiVisionProvider
 from app.schemas import DetectedGarment, GarmentAttributes, OutfitScoreResponse
 
 
@@ -76,111 +77,8 @@ def _parse_attributes(payload: Any) -> GarmentAttributes:
         raise MalformedProviderOutputError(f"GarmentAttributes validation failed: {exc}") from exc
 
 
-class GeminiVLMAdapter(GarmentDetector, AttributeExtractor, Explainer):
-    def __init__(
-        self,
-        api_key: str | None = None,
-        model: str = "gemini-2.5-flash",
-        client: httpx.AsyncClient | None = None,
-    ) -> None:
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
-        self.model = model
-        self._client = client
-
-    async def _call(self, parts: list[dict[str, Any]], json_mode: bool = True) -> tuple[str, int, int]:
-        if not self.api_key:
-            raise ProviderError("MISSING_API_KEY", "GEMINI_API_KEY is not configured", retryable=False)
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-        body: dict[str, Any] = {"contents": [{"parts": parts}]}
-        if json_mode:
-            body["generationConfig"] = {"responseMimeType": "application/json"}
-
-        owns_client = self._client is None
-        client = self._client or httpx.AsyncClient(timeout=30.0)
-        try:
-            resp = await client.post(url, params={"key": self.api_key}, json=body)
-        except httpx.TimeoutException as exc:
-            raise ProviderError("PROVIDER_TIMEOUT", "Gemini request timed out", retryable=True) from exc
-        except httpx.HTTPError as exc:
-            raise ProviderError("PROVIDER_HTTP_ERROR", str(exc), retryable=True) from exc
-        finally:
-            if owns_client:
-                await client.aclose()
-
-        if resp.status_code >= 400:
-            raise ProviderError(
-                f"GEMINI_HTTP_{resp.status_code}",
-                f"Gemini returned HTTP {resp.status_code}",
-                retryable=resp.status_code in (429, 500, 502, 503, 504),
-            )
-        data = resp.json()
-        try:
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise MalformedProviderOutputError("Unexpected Gemini response envelope") from exc
-        meta = data.get("usageMetadata", {})
-        return text, int(meta.get("promptTokenCount", 0)), int(meta.get("candidatesTokenCount", 0))
-
-    async def detect(self, image_bytes: bytes, hint: str = "other") -> ProviderResult[list[DetectedGarment]]:
-        b64 = base64.b64encode(image_bytes).decode("ascii")
-        text, in_tok, out_tok = await self._call(
-            [
-                {"text": _detect_prompt(hint)},
-                {"inlineData": {"mimeType": "image/jpeg", "data": b64}},
-            ]
-        )
-        parsed = _parse_detected_list(_extract_json_payload(text))
-        return ProviderResult(
-            value=parsed,
-            usage=ProviderUsage(
-                provider="gemini",
-                model=self.model,
-                unit_type="token",
-                units=float(in_tok + out_tok),
-                estimated_cost_usd=estimate_token_cost(self.model, in_tok, out_tok),
-            ),
-        )
-
-    async def extract(self, cropped_png: bytes, slot_hint: str | None = None) -> ProviderResult[GarmentAttributes]:
-        b64 = base64.b64encode(cropped_png).decode("ascii")
-        text, in_tok, out_tok = await self._call(
-            [
-                {"text": _attr_prompt(slot_hint)},
-                {"inlineData": {"mimeType": "image/png", "data": b64}},
-            ]
-        )
-        parsed = _parse_attributes(_extract_json_payload(text))
-        return ProviderResult(
-            value=parsed,
-            usage=ProviderUsage(
-                provider="gemini",
-                model=self.model,
-                unit_type="token",
-                units=float(in_tok + out_tok),
-                estimated_cost_usd=estimate_token_cost(self.model, in_tok, out_tok),
-            ),
-        )
-
-    async def explain_outfit(
-        self, items_summary: list[str], score: OutfitScoreResponse, user_prompt: str | None = None
-    ) -> ProviderResult[str]:
-        prompt = (
-            f"{PROMPT_HYGIENE_PREAMBLE}\n"
-            f"Explain concisely in 2 sentences why this outfit ({', '.join(items_summary)}) "
-            f"received label '{score.qualitative_label}' based on rules: {', '.join(score.fired_rules)}. "
-            "Do NOT invent or change any numeric scores."
-        )
-        text, in_tok, out_tok = await self._call([{"text": prompt}], json_mode=False)
-        return ProviderResult(
-            value=text.strip(),
-            usage=ProviderUsage(
-                provider="gemini",
-                model=self.model,
-                unit_type="token",
-                units=float(in_tok + out_tok),
-                estimated_cost_usd=estimate_token_cost(self.model, in_tok, out_tok),
-            ),
-        )
+# Gemini is the production provider now; the spike name stays as an alias for the R0 harness
+GeminiVLMAdapter = GeminiVisionProvider
 
 
 class OpenAIVLMAdapter(GarmentDetector, AttributeExtractor, Explainer):

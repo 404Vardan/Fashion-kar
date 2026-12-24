@@ -43,7 +43,8 @@ SAMPLE_ATTRS = {
 async def test_gemini_vlm_adapter_extract_and_malformed() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content.decode("utf-8"))
-        assert PROMPT_HYGIENE_PREAMBLE in body["contents"][0]["parts"][0]["text"]
+        texts = [p["text"] for p in body["contents"][0]["parts"] if "text" in p]
+        assert any(PROMPT_HYGIENE_PREAMBLE in t for t in texts)
         return httpx.Response(
             200,
             json={

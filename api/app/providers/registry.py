@@ -9,6 +9,7 @@ from app.providers.adapters.embedding_candidates import (
     FashionSigLipHFEmbedder,
     JinaClipEmbedder,
 )
+from app.providers.adapters.gemini import GeminiVisionProvider
 from app.providers.adapters.segmentation_candidates import OpenSegmentationAdapter
 from app.providers.adapters.vlm_candidates import (
     AnthropicVLMAdapter,
@@ -83,6 +84,18 @@ def get_providers(mode: str | None = None) -> ProviderBundle:
             tryon=FakeTryOnProvider(),
             explainer=FakeExplainer(),
         )
+    if selected == "gemini":
+        # Real garment recognition and explanations. Background removal, embeddings and try-on
+        # stay on the fakes until their own providers are chosen and evaluated.
+        vision = GeminiVisionProvider()
+        return ProviderBundle(
+            detector=vision,
+            extractor=vision,
+            bg_remover=FakeBackgroundRemover(),
+            embedder=FakeEmbedder(),
+            tryon=FakeTryOnProvider(),
+            explainer=vision,
+        )
     raise ValueError(
-        f"Provider mode {selected!r} is not configured. Run R0 spikes before enabling a real vendor."
+        f"Provider mode {selected!r} is not configured. Use 'fake' or 'gemini'."
     )
