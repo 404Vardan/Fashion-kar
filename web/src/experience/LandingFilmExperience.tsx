@@ -35,7 +35,6 @@ export function LandingFilmExperience({
   const lenisRef = useRef<Lenis | null>(null);
   const [tier, setTier] = useState<ExperienceTier>("low");
   const [tierReason, setTierReason] = useState<string>("Detecting WebGL2 capability...");
-  const [canForceLowTier, setCanForceLowTier] = useState<boolean>(false);
   const [telemetry, setTelemetry] = useState<EngineTelemetry | null>(null);
 
   function startWebGLSession(
@@ -105,7 +104,6 @@ export function LandingFilmExperience({
     const detected = detectInitialTierWithReason();
     setTier(detected.tier);
     setTierReason(detected.reason);
-    setCanForceLowTier(detected.canForceLowTier);
     onStaticChange?.(detected.tier === "static");
 
     if (detected.tier === "static") {
@@ -163,12 +161,8 @@ export function LandingFilmExperience({
   return (
     <>
       {tier === "static" ? (
-        <div className="relative z-10 px-6 pt-24 md:px-20">
-          <FallbackSequence
-            reason={tierReason}
-            canForceLowTier={canForceLowTier}
-            onPlayLowTier={() => handleForceTier("low")}
-          />
+        <div className="relative z-10">
+          <FallbackSequence />
         </div>
       ) : (
         <div

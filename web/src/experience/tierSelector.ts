@@ -110,8 +110,9 @@ export function selectTierWithReason(probe: CapabilityProbeInput): TierSelection
     gpu.includes("software");
   if (isSoftware) {
     return {
-      tier: "static",
-      reason: "Static mode: hardware acceleration is off (software WebGL renderer).",
+      // Never drop the film just because the GPU is off: play the light version on the CPU
+      tier: "low",
+      reason: "Low tier: hardware acceleration is off (software WebGL renderer).",
       canForceLowTier: true,
     };
   }
