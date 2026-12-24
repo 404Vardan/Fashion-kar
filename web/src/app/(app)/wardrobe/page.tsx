@@ -17,6 +17,7 @@ import {
   type WardrobeItemView,
 } from "@/lib/supabase/data";
 import { TAXONOMY } from "@/lib/taxonomy";
+import { celebrate, unravel } from "@/lib/fx";
 
 export default function WardrobePage() {
   const [mode, setMode] = useState<AuthProfileContext["mode"]>("unauthenticated");
@@ -77,6 +78,7 @@ export default function WardrobePage() {
         setUploadProgress(pct);
       });
       setItems(updated);
+      celebrate(document.querySelector("[data-fx-upload]"));
     } catch (err) {
       if (err instanceof ApiError) {
         setError({
@@ -130,8 +132,10 @@ export default function WardrobePage() {
     setError(null);
     try {
       await deleteWardrobeItem(id);
-      setItems((prev) => prev.filter((i) => i.id !== id));
       setEditing(null);
+      // Let the tile pull apart before it leaves the grid
+      await unravel(document.querySelector(`[data-item-id="${CSS.escape(id)}"]`));
+      setItems((prev) => prev.filter((i) => i.id !== id));
     } catch (err) {
       setError({
         msg: err instanceof Error ? err.message : "Could not delete item.",
@@ -157,6 +161,7 @@ export default function WardrobePage() {
         </div>
 
         <label
+          data-fx-upload
           className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-white ${
             mode === "unauthenticated" || uploading
               ? "bg-zinc-400 cursor-not-allowed"
@@ -187,7 +192,7 @@ export default function WardrobePage() {
             onClick={() => setActiveTab(tab.id)}
             className={`min-h-[44px] min-w-[44px] shrink-0 rounded-xl px-3 text-xs font-semibold ${
               activeTab === tab.id
-                ? "bg-zinc-950 text-white"
+                ? "fx-picked bg-zinc-950 text-white"
                 : "border border-zinc-200 bg-white text-zinc-700"
             }`}
           >
@@ -296,10 +301,11 @@ export default function WardrobePage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="fx-stagger grid grid-cols-2 gap-3">
           {filtered.map((item) => (
             <button
               key={item.id}
+              data-item-id={item.id}
               type="button"
               onClick={() => openEdit(item)}
               className="flex min-h-[44px] flex-col rounded-2xl border border-zinc-200 bg-white p-3 text-left hover:border-zinc-400"
@@ -307,12 +313,20 @@ export default function WardrobePage() {
               <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-zinc-50">
                 {item.cutout_url && !brokenImages[item.id] ? (
                   <img
+                    loading="lazy"
+                    decoding="async"
+                    ref={(el) => {
+                      if (el?.complete && el.naturalWidth) el.dataset.loaded = "true";
+                    }}
+                    onLoad={(e) => {
+                      e.currentTarget.dataset.loaded = "true";
+                    }}
                     src={item.cutout_url}
                     alt={`${item.primary_color.name} ${item.category}`}
                     onError={() =>
                       setBrokenImages((prev) => ({ ...prev, [item.id]: true }))
                     }
-                    className="h-full w-full object-contain p-1"
+                    className="fx-develop h-full w-full object-contain p-1"
                   />
                 ) : (
                   <div
