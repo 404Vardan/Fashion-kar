@@ -1,14 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import { Check, RefreshCw, Sparkles, Upload } from "lucide-react";
-
-const MatchSnapBurst = dynamic(
-  () =>
-    import("@/experience/MatchSnapBurst").then((mod) => mod.MatchSnapBurst),
-  { ssr: false }
-);
+import { MatchBurst } from "@/components/fx/MatchBurst";
+import { celebrate } from "@/lib/fx";
 import {
   apiClient,
   API_CONFIGURED,
@@ -45,6 +40,22 @@ export default function RecreatePage() {
   const [activeOption, setActiveOption] = useState<"A" | "B" | "C">("A");
   const [savedOption, setSavedOption] = useState<string | null>(null);
   const [showMatchSnap, setShowMatchSnap] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const saveButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // Thumbnail of the chosen screenshot. The object URL is released when the file changes or the
+  // page closes, so a big photo is not held in memory after it is gone.
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewLoaded(false);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
 
   useEffect(() => {
     void listWardrobeItems()
@@ -151,6 +162,7 @@ export default function RecreatePage() {
         source: "recreate",
       });
       setSavedOption(currentOpt.option);
+      celebrate(saveButtonRef.current);
     } catch (err) {
       setError({
         msg: err instanceof Error ? err.message : "Could not save recreated outfit.",
@@ -186,7 +198,7 @@ export default function RecreatePage() {
               onClick={() => setSourceHint(src)}
               className={`min-h-[44px] flex-1 rounded-xl border px-2 text-xs font-semibold capitalize ${
                 sourceHint === src
-                  ? "border-zinc-950 bg-zinc-950 text-white"
+                  ? "fx-picked border-zinc-950 bg-zinc-950 text-white"
                   : "border-zinc-200 bg-zinc-50 text-zinc-700"
               }`}
             >
@@ -196,7 +208,18 @@ export default function RecreatePage() {
         </div>
 
         <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-4 text-center hover:border-zinc-400">
-          <Upload className="h-5 w-5 text-zinc-600" />
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="Chosen screenshot"
+              decoding="async"
+              onLoad={() => setPreviewLoaded(true)}
+              data-loaded={previewLoaded}
+              className="fx-develop h-20 w-20 rounded-xl border border-zinc-200 object-cover"
+            />
+          ) : (
+            <Upload className="h-5 w-5 text-zinc-600" />
+          )}
           <span className="mt-2 text-xs font-semibold text-zinc-800">
             Choose screenshot ({selectedName})
           </span>
@@ -268,9 +291,9 @@ export default function RecreatePage() {
       {result && (
         <div className="space-y-5">
           {showMatchSnap && (
-            <MatchSnapBurst onDone={() => setShowMatchSnap(false)} />
+            <MatchBurst onDone={() => setShowMatchSnap(false)} />
           )}
-          <section className="space-y-2.5">
+          <section className="fx-stagger space-y-2.5">
             <h2 className="text-sm font-semibold text-zinc-900">
               Detected Garments ({result.detected_garments.length})
             </h2>
@@ -315,7 +338,7 @@ export default function RecreatePage() {
                   onClick={() => setActiveOption(opt)}
                   className={`min-h-[44px] rounded-xl border text-xs font-semibold ${
                     activeOption === opt
-                      ? "border-zinc-950 bg-zinc-950 text-white"
+                      ? "fx-picked border-zinc-950 bg-zinc-950 text-white"
                       : "border-zinc-200 bg-white text-zinc-700"
                   }`}
                 >
@@ -325,7 +348,10 @@ export default function RecreatePage() {
             </div>
 
             {currentOpt && (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3">
+              <div
+                key={currentOpt.option}
+                className="fx-arrive rounded-2xl border border-zinc-200 bg-white p-4 space-y-3"
+              >
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-zinc-950">
                     {currentOpt.title}
@@ -354,6 +380,8 @@ export default function RecreatePage() {
                         >
                           {signedThumb ? (
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={signedThumb}
                               alt={item.category || "Piece"}
                               className="h-12 w-12 rounded-xl border border-zinc-200 object-contain bg-white"
@@ -399,6 +427,7 @@ export default function RecreatePage() {
 
                 <div className="flex gap-2 pt-1">
                   <button
+                    ref={saveButtonRef}
                     type="button"
                     disabled={savingOption}
                     onClick={() => void handleSaveCurrentOption()}

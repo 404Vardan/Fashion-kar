@@ -8,7 +8,7 @@
 
 - `/` (`src/app/(marketing)/page.tsx`): Renders immediate FCP HTML (`#052B30` ground, `/posters/act-1.svg`, real selectable DOM text with one `<h1>` and five `<h2>` elements), asymmetric framing (3D subject offset to the right half on desktop, top half on mobile) with protective scrims (`>= 4.5:1` contrast), then dynamically loads `LandingFilmExperience` (`ssr: false`) after first paint.
 - `/profile` (`src/app/(app)/profile/page.tsx`): Dynamically loads `OnboardingIntroExperience` (10-second reduced Acts 4 → 5 preview, skippable anytime, auto-disposes WebGL on completion).
-- `/create/recreate` (`src/app/(app)/create/recreate/page.tsx`): Dynamically loads `MatchSnapBurst` (`< 700 ms` Low-tier vermilion convergence snap) **only** when a match (`exact` or `close`) is returned, and immediately disposes at `640 ms`.
+- `/create/recreate` (`src/app/(app)/create/recreate/page.tsx`): when a match (`exact` or `close`) is returned, shows `MatchBurst` (`src/components/fx/MatchBurst.tsx`), an SVG + CSS "match locked" snap. It no longer starts a second WebGL engine, so Recreate stays light on memory.
 - **Zero-3D App Shell:** `src/app/layout.tsx`, `src/app/(app)/layout.tsx`, `BottomNav.tsx`, `/home`, `/discover`, `/wardrobe`, `/create`, `/create/outfit`, and `/create/stylist` never import `three` or `@/experience`. Enforced on every `npm run build` by `web/scripts/verify-three-isolation.mjs`.
 
 ---
