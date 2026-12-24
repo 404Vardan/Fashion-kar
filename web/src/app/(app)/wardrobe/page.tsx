@@ -59,6 +59,16 @@ export default function WardrobePage() {
     void loadAll();
   }, [loadAll]);
 
+  // Escape closes the edit sheet (unless a save or delete is in flight)
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !savingEdit) setEditing(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, savingEdit]);
+
   const tabDef = TAXONOMY.wardrobe_tabs.find((t) => t.id === activeTab);
   const isOutfitsTab = tabDef?.kind === "outfits";
   const filtered = items.filter((item) => {
@@ -355,11 +365,16 @@ export default function WardrobePage() {
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="edit-garment-title"
+          onClick={(e) => {
+            // Tapping the dimmed backdrop closes the sheet
+            if (e.target === e.currentTarget && !savingEdit) setEditing(null);
+          }}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
         >
           <div className="w-full max-w-md rounded-3xl bg-white p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950">
+              <h2 id="edit-garment-title" className="text-base font-bold text-zinc-950">
                 Edit Garment Tags
               </h2>
               <button

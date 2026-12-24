@@ -228,8 +228,10 @@ body {
    ------------------------------------------------------------------------- */
 
 /* Screens glide in on every navigation (app/(app)/template.tsx) */
+/* "backwards", not "both": a transform or filter that stays applied after the animation would
+   make this wrapper the containing block for position:fixed children (dialogs, overlays) */
 .fx-page {
-  animation: fx-page-in 420ms cubic-bezier(.16, .84, .3, 1) both;
+  animation: fx-page-in 420ms cubic-bezier(.16, .84, .3, 1) backwards;
 }
 @keyframes fx-page-in {
   from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
@@ -238,7 +240,7 @@ body {
 
 /* Lists and grids deal in card by card when they appear */
 .fx-stagger > * {
-  animation: fx-deal 460ms cubic-bezier(.16, .84, .3, 1) both;
+  animation: fx-deal 460ms cubic-bezier(.16, .84, .3, 1) backwards;
 }
 .fx-stagger > *:nth-child(2) { animation-delay: 45ms; }
 .fx-stagger > *:nth-child(3) { animation-delay: 90ms; }
@@ -312,7 +314,7 @@ body {
 
 /* A result that just landed: a stitched outline runs round it once */
 .fx-arrive {
-  animation: fx-arrive 900ms cubic-bezier(.16, .84, .3, 1) both;
+  animation: fx-arrive 900ms cubic-bezier(.16, .84, .3, 1) backwards;
 }
 @keyframes fx-arrive {
   0% { opacity: 0; transform: translateY(12px) scale(.98); box-shadow: 0 0 0 0 rgb(232 49 122 / .0); }
