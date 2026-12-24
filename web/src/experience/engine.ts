@@ -15,6 +15,9 @@ import {
   type ExperienceTier,
 } from "./tierSelector";
 
+// Shapes kept in memory: the two being blended plus their neighbours. Each is 4 MB at the top tier.
+const TARGET_CACHE_LIMIT = 4;
+
 const SIM_VEL_SOURCE = simVelTemplate.replace("$CURL_NOISE$", curlNoiseSource);
 
 const FULLSCREEN_VERT = `
@@ -118,6 +121,9 @@ export class ClothDataEngine {
       antialias: false,
       powerPreference: "high-performance",
       alpha: false,
+      // Threads blend additively and never write depth, so depth/stencil buffers are dead weight
+      depth: false,
+      stencil: false,
     });
     this.renderer.setClearColor(new THREE.Color("#052B30"), 1);
     this.renderer.setPixelRatio(this.dpr);
@@ -162,6 +168,7 @@ export class ClothDataEngine {
   private exposeBenchHandle(): void {
     if (typeof window === "undefined") return;
     (window as unknown as Record<string, unknown>).__FT_3D_BENCH__ = {
+      owner: this,
       setDeterministic: (on: boolean) => this.setDeterministic(on),
       setTier: (t: Exclude<ExperienceTier, "static">) => {
         this.setTier(t, false, `Forced ${t} tier`);
@@ -175,9 +182,16 @@ export class ClothDataEngine {
   private getTargetData(id: KeyframeId, texSize: number): Float32Array {
     const key = `${id}:${texSize}`;
     let buf = this.targetCache.get(key);
-    if (!buf) {
+    if (buf) {
+      // Refresh recency: Map keeps insertion order, so the first key is the least recently used
+      this.targetCache.delete(key);
+    } else {
       buf = generateTargetBuffer(id, texSize);
-      this.targetCache.set(key, buf);
+    }
+    this.targetCache.set(key, buf);
+    while (this.targetCache.size > TARGET_CACHE_LIMIT) {
+      const oldest = this.targetCache.keys().next().value as string;
+      this.targetCache.delete(oldest);
     }
     return buf;
   }
@@ -248,9 +262,10 @@ export class ClothDataEngine {
     const bufA = this.getTargetData(tl.keyframeA, texSize);
     const bufB = this.getTargetData(tl.keyframeB, texSize);
 
-    this.targetTexA = new THREE.DataTexture(bufA, texSize, texSize, THREE.RGBAFormat, THREE.FloatType);
+    // Copies: updateTargetTextures writes into these buffers, which must never alias the cache
+    this.targetTexA = new THREE.DataTexture(bufA.slice(), texSize, texSize, THREE.RGBAFormat, THREE.FloatType);
     this.targetTexA.needsUpdate = true;
-    this.targetTexB = new THREE.DataTexture(bufB, texSize, texSize, THREE.RGBAFormat, THREE.FloatType);
+    this.targetTexB = new THREE.DataTexture(bufB.slice(), texSize, texSize, THREE.RGBAFormat, THREE.FloatType);
     this.targetTexB.needsUpdate = true;
     this.cachedKeyA = tl.keyframeA;
     this.cachedKeyB = tl.keyframeB;
@@ -369,8 +384,8 @@ export class ClothDataEngine {
   private rebuildRenderTargets(w: number, h: number): void {
     const pw = Math.max(1, Math.floor(w * this.dpr));
     const ph = Math.max(1, Math.floor(h * this.dpr));
-    const bw = Math.max(1, Math.floor(pw / 2));
-    const bh = Math.max(1, Math.floor(ph / 2));
+    const bw = Math.max(1, Math.floor(w / 2));
+    const bh = Math.max(1, Math.floor(h / 2));
 
     this.rtScene?.dispose();
     this.rtBloomA?.dispose();
@@ -380,6 +395,7 @@ export class ClothDataEngine {
       type: THREE.HalfFloatType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
+      depthBuffer: false,
     };
     this.rtScene = new THREE.WebGLRenderTarget(pw, ph, opts);
     this.rtBloomA = new THREE.WebGLRenderTarget(bw, bh, opts);
@@ -702,6 +718,13 @@ export class ClothDataEngine {
     this.bloomMat?.dispose();
     this.gradeMat?.dispose();
     this.renderer.dispose();
+    // Free the GPU memory now instead of whenever the browser collects the canvas
+    this.renderer.forceContextLoss();
     this.targetCache.clear();
+    const w = window as unknown as Record<string, unknown>;
+    // The bench handle closes over this engine and would keep it alive after the page leaves
+    if ((w.__FT_3D_BENCH__ as { owner?: unknown } | undefined)?.owner === this) {
+      delete w.__FT_3D_BENCH__;
+    }
   }
 }

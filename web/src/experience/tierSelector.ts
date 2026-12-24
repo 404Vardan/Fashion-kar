@@ -18,7 +18,8 @@ export const TIER_CONFIGS: Record<ExperienceTier, TierConfig> = {
     texSize: 512,
     particles: 262_144,
     alphaScale: 0.34,
-    maxDpr: 2.0,
+    // 1.5x looks the same for soft additive threads and needs ~44% fewer pixels than 2x
+    maxDpr: 1.5,
     bloom: true,
     chromaticAberration: true,
     grain: true,
