@@ -1,0 +1,10 @@
+[
+  {
+    "image_file": "photos/001.jpg",
+    "source": "pinterest",
+    "garments": [
+      { "slot": "top", "category": "kurta", "family": "indian", "color_hex": "#F2EADB", "color_name": "ivory", "pattern": "embroidered" },
+      { "slot": "footwear", "category": "juttis", "family": "indian", "color_hex": "#C9A227", "color_name": "gold", "pattern": "embroidered" }
+    ]
+  }
+]
