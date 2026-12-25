@@ -569,3 +569,54 @@ body {
 }
 
 html:has(.ft-silk), html:has(.ft-silk) body { background: #02171a; overscroll-behavior: none; }
+
+/* ---------------------------------------------------------------------------
+   App screens theme. Tailwind v4 colours are CSS variables, so the neutral
+   scale is re-tinted here, inside the app only: greys become peacock ink on an
+   ivory page, matching the landing film. The landing page is untouched.
+   ------------------------------------------------------------------------- */
+.ft-app {
+  --color-zinc-950: #052b30;
+  --color-zinc-900: #0b3a40;
+  --color-zinc-800: #1e4a4f;
+  --color-zinc-700: #36585c;
+  --color-zinc-600: #577377;
+  --color-zinc-500: #6f8789;
+  --color-zinc-400: #a2b1af;
+  --color-zinc-300: #cfd5cf;
+  --color-zinc-200: #e7e1d6;
+  --color-zinc-100: #f2ece1;
+  --color-zinc-50: #f8f3ea;
+  min-height: 100vh;
+  background-color: #fbf7f0;
+  color: #052b30;
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Page titles in the same display face as the film's headlines */
+.ft-app main h1 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: 1.85rem;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+}
+
+/* Keyboard focus in rani pink, everywhere in the app */
+.ft-app :focus-visible {
+  outline: 2px solid #e8317a;
+  outline-offset: 2px;
+}
+
+/* Text selection in the brand colours */
+.ft-app ::selection {
+  background: rgb(232 49 122 / 0.22);
+}
+
+/* Big dark panels (Home hero) get a faint woven sheen instead of flat black */
+.ft-app .rounded-3xl.bg-zinc-950 {
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgb(232 49 122 / 0.28), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgb(15 124 131 / 0.45), transparent 60%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 7px);
+}
