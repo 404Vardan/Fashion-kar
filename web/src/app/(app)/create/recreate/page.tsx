@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, RefreshCw, Sparkles, Upload } from "lucide-react";
 import { MatchBurst } from "@/components/fx/MatchBurst";
 import { celebrate } from "@/lib/fx";
+import { recordLook } from "@/lib/looks";
 import {
   apiClient,
   API_CONFIGURED,
@@ -120,6 +121,14 @@ export default function RecreatePage() {
         (g) => g.best_match.label === "exact" || g.best_match.label === "close"
       );
       setShowMatchSnap(hasMatch);
+      // Keep it for the Discover board; a failure here must not hide the result
+      void recordLook({
+        inspirationId,
+        imageName: fileToUpload?.name || imageId,
+        sourceHint,
+        file: fileToUpload,
+        result: detail,
+      }).catch(() => undefined);
     } catch (err) {
       if (err instanceof ApiError) {
         setError({

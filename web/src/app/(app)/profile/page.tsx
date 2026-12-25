@@ -29,6 +29,7 @@ import {
 } from "@/lib/supabase/data";
 import { TAXONOMY } from "@/lib/taxonomy";
 import { celebrate } from "@/lib/fx";
+import { clearLocalLooks } from "@/lib/looks";
 
 export default function ProfilePage() {
   const [authCtx, setAuthCtx] = useState<AuthProfileContext | null>(null);
@@ -192,6 +193,8 @@ export default function ProfilePage() {
         }
         clearDemoData(scope);
       }
+      // Saved looks on this device hold screenshot thumbnails, so they go with any deletion
+      clearLocalLooks();
       if (scope === "account") {
         localStorage.removeItem("ft_consents");
         setConsents(DEFAULT_CONSENTS);
