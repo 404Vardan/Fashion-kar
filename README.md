@@ -206,6 +206,10 @@ taxonomy/                the Western and Indian garment vocabulary
 docs/                    film, performance, events and formality notes
 ```
 
+## License
+
+Copyright (c) 2026 Angel Jain and Vardan Desai. All rights reserved. You can read the code here, but you need written permission to use, copy or build on it. See [LICENSE](LICENSE).
+
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
 <p align="center">
