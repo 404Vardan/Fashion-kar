@@ -1,46 +1,100 @@
 "use client";
 
 import Link from "next/link";
-import { Camera, ShieldAlert, Sparkles, Shirt } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, Bookmark, Camera, ShieldAlert, Sparkles, Shirt } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getAuthAndProfile,
   listOutfits,
   listWardrobeItems,
   type AuthProfileContext,
+  type SavedOutfitView,
+  type WardrobeItemView,
 } from "@/lib/supabase/data";
+import { listLooks, lookCoverage, type SavedLook } from "@/lib/looks";
+
+// Slots shown in the closet balance, with what an empty one costs you
+const BALANCE: { slot: WardrobeItemView["slot"]; label: string; nudge: string }[] = [
+  { slot: "top", label: "Tops", nudge: "Add a top or two so outfits have a base." },
+  { slot: "bottom", label: "Bottoms", nudge: "No bottoms yet: most looks need one." },
+  { slot: "one_piece", label: "One-piece", nudge: "Dresses, kurtas and sets count here." },
+  { slot: "outer", label: "Layers", nudge: "A jacket or shrug makes looks recreate better." },
+  { slot: "footwear", label: "Shoes", nudge: "No shoes yet, so every outfit is marked incomplete." },
+];
+
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 5) return "Up late";
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+/** The same outfit all day, a different one tomorrow. */
+function pickOfTheDay(outfits: SavedOutfitView[]): SavedOutfitView | null {
+  if (!outfits.length) return null;
+  const day = Math.floor(Date.now() / 86_400_000);
+  return outfits[day % outfits.length];
+}
 
 export default function HomePage() {
   const [consented, setConsented] = useState(true);
   const [mode, setMode] = useState<AuthProfileContext["mode"]>("unauthenticated");
-  const [itemCount, setItemCount] = useState<number | null>(null);
-  const [outfitCount, setOutfitCount] = useState<number>(0);
+  const [items, setItems] = useState<WardrobeItemView[] | null>(null);
+  const [outfits, setOutfits] = useState<SavedOutfitView[]>([]);
+  const [looks, setLooks] = useState<SavedLook[]>([]);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [auth, wardrobe, outfits] = await Promise.all([
+        const [auth, wardrobe, savedOutfits, savedLooks] = await Promise.all([
           getAuthAndProfile(),
           listWardrobeItems(),
           listOutfits(),
+          listLooks().catch(() => [] as SavedLook[]),
         ]);
         setMode(auth.mode);
         setConsented(auth.hasRequiredConsents);
-        setItemCount(wardrobe.items.length);
-        setOutfitCount(outfits.length);
+        setItems(wardrobe.items);
+        setOutfits(savedOutfits);
+        setLooks(savedLooks);
       } catch {
         setConsented(false);
-        setItemCount(0);
+        setItems([]);
       }
     })();
   }, []);
+
+  const balance = useMemo(
+    () => BALANCE.map((b) => ({ ...b, count: (items ?? []).filter((i) => i.slot === b.slot).length })),
+    [items]
+  );
+  const palette = useMemo(() => {
+    const seen = new Map<string, { hex: string; name: string; n: number }>();
+    for (const i of items ?? []) {
+      const key = i.primary_color.name.toLowerCase();
+      const cur = seen.get(key);
+      seen.set(key, { hex: i.primary_color.hex, name: i.primary_color.name, n: (cur?.n ?? 0) + 1 });
+    }
+    return [...seen.values()].sort((a, b) => b.n - a.n).slice(0, 8);
+  }, [items]);
+  // Most limiting gap first; a one-piece is optional, so it is never nagged about
+  const gap = ["footwear", "bottom", "top", "outer"]
+    .map((slot) => balance.find((b) => b.slot === slot)!)
+    .find((b) => b.count === 0 && (items?.length ?? 0) > 0);
+  const maxCount = Math.max(1, ...balance.map((b) => b.count));
+  const todays = pickOfTheDay(outfits);
+  const itemName = (id: string) => {
+    const it = items?.find((i) => i.id === id);
+    return it ? `${it.primary_color.name} ${it.category.replace(/_/g, " ")}` : null;
+  };
 
   return (
     <div className="space-y-5">
       <header className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Fashion Twin · R1
+            {greeting()}
           </p>
           <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
             Discover. Match. Wear.
@@ -52,12 +106,6 @@ export default function HomePage() {
             className="inline-flex min-h-[44px] items-center rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:text-zinc-950"
           >
             Film
-          </Link>
-          <Link
-            href="/profile"
-            className="inline-flex min-h-[44px] items-center rounded-full border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 shadow-xs"
-          >
-            Twin v1 (2D)
           </Link>
         </div>
       </header>
@@ -129,24 +177,135 @@ export default function HomePage() {
         </Link>
       </section>
 
-      <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+      {todays && (
+        <section className="fx-arrive rounded-2xl border border-[#E8317A]/30 bg-white p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#E8317A]">
+            Wear again today
+          </p>
+          <p className="mt-1 text-sm font-semibold text-zinc-950">{todays.name}</p>
+          <p className="mt-0.5 text-xs capitalize text-zinc-600">
+            {todays.item_ids.map(itemName).filter(Boolean).join(" + ") || todays.occasion}
+          </p>
+          <p className="mt-1.5 inline-block rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-700">
+            {todays.score_label}
+          </p>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-zinc-900">Your Closet Snapshot</h3>
+          <h3 className="text-sm font-semibold text-zinc-900">Your closet</h3>
           <Link
             href="/wardrobe"
-            className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-zinc-700 underline"
+            className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-semibold text-zinc-700"
           >
-            Open Wardrobe
+            Open <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <p className="mt-1 text-xs text-zinc-500">
-          {mode === "unauthenticated"
-            ? "Sign in on Profile to sync your private Supabase wardrobe."
-            : itemCount === null
-              ? "Loading your wardrobe..."
-              : `${itemCount} garment(s) and ${outfitCount} saved outfit(s) synced (${mode === "demo" ? "demo preview" : "private Supabase"}).`}
-        </p>
+        {mode === "unauthenticated" ? (
+          <p className="text-xs text-zinc-500">
+            Sign in on Profile to sync your private wardrobe, or preview the demo closet.
+          </p>
+        ) : items === null ? (
+          <div className="fx-weave h-24 rounded-xl" aria-busy="true" aria-label="Loading" />
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { n: items.length, label: "Pieces" },
+                { n: outfits.length, label: "Outfits" },
+                { n: looks.length, label: "Looks" },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl bg-zinc-50 p-2.5">
+                  <p className="text-lg font-bold tabular-nums text-zinc-950">{s.n}</p>
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{s.label}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1.5" aria-label="Closet balance">
+              {balance.map((b) => (
+                <div key={b.slot} className="flex items-center gap-2 text-xs">
+                  <span className="w-16 shrink-0 text-zinc-600">{b.label}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-100">
+                    <span
+                      className="block h-full rounded-full transition-[width] duration-700"
+                      style={{
+                        width: `${b.count ? Math.max(8, (b.count / maxCount) * 100) : 0}%`,
+                        background: "linear-gradient(90deg, #0F7C83, #E8317A)",
+                      }}
+                    />
+                  </span>
+                  <span className="w-5 text-right font-semibold tabular-nums text-zinc-900">{b.count}</span>
+                </div>
+              ))}
+            </div>
+            {gap && (
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-950">{gap.nudge}</p>
+            )}
+
+            {palette.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  Your palette
+                </p>
+                <div className="flex gap-1.5">
+                  {palette.map((c) => (
+                    <span
+                      key={c.name}
+                      title={`${c.name} · ${c.n}`}
+                      className="h-7 flex-1 rounded-lg border border-zinc-200"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </section>
+
+      {looks.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-zinc-900">Latest looks</h3>
+            <Link
+              href="/discover"
+              className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-semibold text-zinc-700"
+            >
+              <Bookmark className="h-3.5 w-3.5" /> Lookbook
+            </Link>
+          </div>
+          <div className="fx-stagger grid grid-cols-3 gap-2">
+            {looks.slice(0, 3).map((l) => {
+              const cov = lookCoverage(l.result);
+              return (
+                <Link
+                  key={l.id}
+                  href="/discover"
+                  className="overflow-hidden rounded-xl border border-zinc-200 bg-white"
+                >
+                  <div className="flex h-20 w-full bg-zinc-100">
+                    {l.thumb_url ? (
+                      <img src={l.thumb_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    ) : (
+                      (l.result?.detected_garments ?? []).map((g) => (
+                        <span
+                          key={g.extracted_garment_id}
+                          className="h-full flex-1"
+                          style={{ backgroundColor: g.attributes.primary_color.hex }}
+                        />
+                      ))
+                    )}
+                  </div>
+                  <p className="truncate px-2 pt-1.5 text-[11px] font-semibold text-zinc-900">{l.title}</p>
+                  <p className="px-2 pb-1.5 text-[10px] text-zinc-500">{cov.pct}% owned</p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
