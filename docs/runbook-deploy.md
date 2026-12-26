@@ -30,6 +30,17 @@
    - `NEXT_PUBLIC_POSTHOG_KEY=<optional>` *(strictly allowlisted events per `docs/events.md`, no photos/PII)*
 4. Add the Vercel production domain to **Supabase → Authentication → URL Configuration → Redirect URLs** (`https://<your-vercel-domain>/auth/callback` and `/profile`).
 
+### Option: web and API in one Vercel project (`vercel.json` services)
+
+`vercel.json` at the repo root deploys both apps as one project on one domain: `web` (Next.js, `web/`) serves `/`, and `api` (FastAPI, `api/`, entrypoint `app.main:app`) serves `/api`. Vercel hands the API the full path, so the service strips `/api` before FastAPI sees it: `/api/v1/health` reaches the app as `/v1/health`. The services never call each other, so there are no bindings.
+
+1. Import the repo with **Root Directory** = `./` (not `web`); Vercel reads `vercel.json` and builds both services.
+2. Leave `NEXT_PUBLIC_API_BASE_URL` **unset**: on Vercel the browser calls the API on the same domain at `/api` (`web/src/lib/api/client.ts`), so no CORS setup is needed.
+3. Environment variables are shared by both services. Add the web ones above plus the API's: `FASHION_TWIN_PROVIDER_MODE`, `FASHION_TWIN_MONTHLY_SPEND_CAP_USD`, and as **Sensitive** variables `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET` and (for real AI) `GEMINI_API_KEY`. Never give a secret a `NEXT_PUBLIC_` name.
+4. The worker still runs on Cloud Run (section 4); Vercel functions can't run its polling loop. Until it is deployed, signed-in users' AI jobs stay queued.
+5. Demo jobs (no Supabase keys) live in one function instance's memory, so a later request can land on an instance that has never seen the job. Treat the Vercel API as a preview until Supabase keys and the worker are set up.
+6. `taxonomy/taxonomy.json` is outside `api/`, so the API also ships a copy at `api/taxonomy/taxonomy.json` and falls back to it. After editing the taxonomy, run `cp taxonomy/taxonomy.json api/taxonomy/taxonomy.json`; `tests/test_taxonomy_copy.py` fails if they differ.
+
 ---
 
 ## 3. Backend API — Google Cloud Run (`fashion-twin-api`)

@@ -21,15 +21,24 @@ type StylistSuggestBody =
 type DeleteDataBody =
   paths["/v1/me/delete-data"]["post"]["requestBody"]["content"]["application/json"];
 
+/**
+ * On Vercel the API is deployed in the same project (vercel.json services) and served from
+ * this site's own /api path, so the browser calls it same-origin. Vercel sets
+ * NEXT_PUBLIC_VERCEL_ENV on every deployment. Elsewhere, NEXT_PUBLIC_API_BASE_URL points at
+ * the API, falling back to the local dev server.
+ */
+const ON_VERCEL = Boolean(process.env.NEXT_PUBLIC_VERCEL_ENV);
+
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_BASE_URL || (ON_VERCEL ? "/api" : "http://localhost:8000");
 
 /**
- * False on a deployed build with no NEXT_PUBLIC_API_BASE_URL. Screens use it to explain that
- * AI features aren't connected yet instead of firing requests at localhost from a visitor's browser.
+ * False on a deployed build with no API to call (not on Vercel and no NEXT_PUBLIC_API_BASE_URL).
+ * Screens use it to explain that AI features aren't connected yet instead of firing requests at
+ * localhost from a visitor's browser.
  */
 export const API_CONFIGURED =
-  Boolean(process.env.NEXT_PUBLIC_API_BASE_URL) || process.env.NODE_ENV !== "production";
+  Boolean(process.env.NEXT_PUBLIC_API_BASE_URL) || ON_VERCEL || process.env.NODE_ENV !== "production";
 
 export const API_NOT_CONNECTED_MESSAGE =
   "The AI service isn't connected on this preview yet. Your wardrobe and outfits still work.";
