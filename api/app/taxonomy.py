@@ -9,7 +9,12 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 API_ROOT = Path(__file__).resolve().parents[1]
-TAXONOMY_PATH = REPO_ROOT / "taxonomy" / "taxonomy.json"
+# The single source of truth is taxonomy/taxonomy.json at the repo root. api/taxonomy/ holds a
+# copy for deployments that ship only the api/ folder (a Vercel service); a test keeps the two
+# identical.
+REPO_TAXONOMY_PATH = REPO_ROOT / "taxonomy" / "taxonomy.json"
+API_TAXONOMY_PATH = API_ROOT / "taxonomy" / "taxonomy.json"
+TAXONOMY_PATH = REPO_TAXONOMY_PATH if REPO_TAXONOMY_PATH.exists() else API_TAXONOMY_PATH
 SCORING_CONFIG_PATH = API_ROOT / "config" / "scoring.json"
 QUOTAS_CONFIG_PATH = API_ROOT / "config" / "quotas.json"
 FORMALITY_CONFIG_PATH = API_ROOT / "config" / "formality_defaults.json"
