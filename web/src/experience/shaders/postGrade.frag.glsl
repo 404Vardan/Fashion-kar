@@ -4,6 +4,7 @@ uniform float uBloomStrength;
 uniform float uChromaticAberration;
 uniform float uGrainStrength;
 uniform float uTime;
+uniform vec3 uGround;
 
 varying vec2 vUv;
 
@@ -14,8 +15,8 @@ float hash12(vec2 p) {
 }
 
 void main() {
-  // Peacock night ground #052B30
-  vec3 ground = vec3(0.020, 0.169, 0.188);
+  // Ground colour comes from the page palette (linear)
+  vec3 ground = uGround;
 
   vec2 centered = vUv - 0.5;
   float rDist = length(centered);
@@ -43,7 +44,7 @@ void main() {
   vec3 silkLight = mix(expMapped, chromaPreserved, 0.65) * 0.94;
   vec3 mapped = ground + silkLight * (vec3(1.0) - ground);
 
-  // Subtle vignette preserving #052B30 edges
+  // Subtle vignette preserving the ground colour at the edges
   float vig = smoothstep(0.95, 0.28, rDist);
   mapped = mix(ground * 0.92, mapped, 0.35 + 0.65 * vig);
 

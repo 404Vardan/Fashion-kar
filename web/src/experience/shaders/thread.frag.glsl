@@ -3,6 +3,10 @@ uniform float uTurmericMix;
 uniform float uVermilionMix;
 uniform float uAlphaScale;
 uniform float uTime;
+uniform float uWeaveAlign;
+uniform vec3 uSilk;
+uniform vec3 uZari;
+uniform vec3 uSindoor;
 
 varying vec2 vQuadUv;
 varying float vSeed;
@@ -11,42 +15,49 @@ varying float vFlash;
 varying float vBlur;
 varying float vContour;
 varying vec2 vFabricUv;
+varying float vTorch;
 
 void main() {
-  // Tapered silk filament profile across quad
-  float along = 1.0 - smoothstep(0.18, 0.5, abs(vQuadUv.x - 0.5));
-  float across = 1.0 - smoothstep(0.08, 0.5, abs(vQuadUv.y - 0.5));
-  float filament = along * across;
+  // A silk filament: bright at the head, fading along the tail, soft across its width
+  float x = vQuadUv.x;
+  float taper = smoothstep(0.0, 0.8, x) * (1.0 - smoothstep(0.9, 1.0, x));
+  float across = 1.0 - smoothstep(0.0, 0.5, abs(vQuadUv.y - 0.5));
+  across *= across;
+  float filament = taper * across;
   if (filament < 0.01) discard;
 
-  // Palette: kora silk #F6ECDD, marigold #F5A524, rani pink #E8317A
-  vec3 ivory = vec3(0.965, 0.925, 0.867);
-  vec3 turmeric = vec3(0.961, 0.647, 0.141);
-  vec3 vermilion = vec3(0.910, 0.192, 0.478);
+  // Palette comes from the page (uniforms); most threads are silk, a few are zari
+  float zariThread = step(0.94, fract(vSeed * 41.3));
+  vec3 col = uSilk * mix(0.8 + 0.24 * fract(vSeed * 13.7), 0.92, uWeaveAlign);
 
-  vec3 col = ivory * (0.78 + 0.28 * fract(vSeed * 13.7));
+  // Woven cloth: a broad satin sheen drifts across the fabric instead of sparkle
+  float sheen = 0.5 + 0.5 * sin(vFabricUv.x * 5.0 - vFabricUv.y * 3.0 + uTime * 0.6);
+  col *= mix(1.0, 0.7 + 0.6 * sheen * sheen, uWeaveAlign);
+  col = mix(col, uZari * 1.1, zariThread * 0.8);
 
-  // Subtle ikat / bandhani resist-dot motif inside the woven fabric shader
-  vec2 ikatCell = fract(vFabricUv * vec2(18.0, 24.0)) - 0.5;
-  float ikatDot = smoothstep(0.22, 0.06, length(ikatCell));
-  float ikatBand = smoothstep(0.15, 0.85, sin(vFabricUv.y * 18.8495) * 0.5 + 0.5);
-  float ikatMask = ikatDot * ikatBand * uIkatMix;
+  // Ikat: a soft dyed band running through the cloth (no dots)
+  float band = smoothstep(0.3, 0.7, sin(vFabricUv.y * 18.8495 + vFabricUv.x * 3.0) * 0.5 + 0.5);
+  col = mix(col, uZari * 1.05, band * uIkatMix * 0.5);
 
-  // Indian-textile border / saree pallu turmeric highlight (role in [0.78, 0.92])
+  // Indian-textile border / saree pallu highlight (role in [0.78, 0.92])
   float indianAccent = smoothstep(0.76, 0.84, vRole) * (1.0 - smoothstep(0.90, 0.96, vRole));
-  col = mix(col, turmeric * 1.15, clamp(ikatMask * 0.85 + indianAccent * uTurmericMix, 0.0, 1.0));
+  col = mix(col, uZari * 1.15, clamp(indianAccent * uTurmericMix, 0.0, 1.0));
 
-  // Act 4 match found vermilion pulse (matched slots role in [0.05, 0.58]; missing >= 0.65)
+  // Act 4 match found pulse (matched slots role in [0.05, 0.58]; missing >= 0.65)
   float isMatchedSlot = step(0.05, vRole) * (1.0 - step(0.60, vRole));
   float isMissingSlot = step(0.62, vRole) * (1.0 - step(0.75, vRole));
-  float vermilionPulse = clamp(vFlash * 1.1 + uVermilionMix * isMatchedSlot * 0.85, 0.0, 1.0);
-  col = mix(col, vermilion * 1.2, vermilionPulse);
+  float pulse = clamp(vFlash * 1.1 + uVermilionMix * isMatchedSlot * 0.85, 0.0, 1.0);
+  col = mix(col, uSindoor * 1.2, pulse);
 
-  // Per-tier normalised alpha + crisp contour weighting
-  float shimmer = 0.92 + 0.08 * sin(uTime * 1.8 + vSeed * 40.0);
-  float structureWeight = mix(0.55, 1.85, vContour);
-  float alpha = filament * shimmer * uAlphaScale * structureWeight * (0.68 / (1.0 + vBlur * 1.6));
+  // Per-tier normalised alpha; longer filaments carry less alpha per pixel
+  float shimmer = mix(0.9 + 0.1 * sin(uTime * 1.8 + vSeed * 40.0), 1.0, uWeaveAlign);
+  float structureWeight = mix(0.34, mix(1.6, 0.5, uWeaveAlign), vContour);
+  float alpha = filament * shimmer * uAlphaScale * structureWeight * (0.62 / (1.0 + vBlur * 1.6));
   alpha *= mix(1.0, 0.25, isMissingSlot * uVermilionMix);
+
+  // Torch: near the cursor threads turn zari and brighten
+  col = mix(col, uZari * 1.35, vTorch * 0.75);
+  alpha *= 1.0 + vTorch * 1.4;
 
   gl_FragColor = vec4(col * alpha, alpha);
 }

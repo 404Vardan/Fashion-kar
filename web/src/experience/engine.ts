@@ -45,7 +45,40 @@ export interface EngineTelemetry {
   renderer: string;
 }
 
+export interface FilmPalette {
+  ink: THREE.Color;
+  silk: THREE.Color;
+  zari: THREE.Color;
+  sindoor: THREE.Color;
+}
+
 export class ClothDataEngine {
+  /** Palette from the landing page's CSS variables, so the film and the page always match. */
+  static readPalette(): FilmPalette {
+    const el = typeof document !== "undefined" ? document.querySelector(".ft-film") ?? document.documentElement : null;
+    const css = el ? getComputedStyle(el) : null;
+    // Shaders take these as raw sRGB values, like the hand-written constants they replace
+    const pick = (name: string, fallback: string) =>
+      new THREE.Color(css?.getPropertyValue(name).trim() || fallback).convertLinearToSRGB();
+    return {
+      ink: pick("--ink", "#052B30"),
+      silk: pick("--silk", "#F6ECDD"),
+      zari: pick("--zari", "#F5A524"),
+      sindoor: pick("--sindoor", "#E8317A"),
+    };
+  }
+
+  /** Re-read the palette after the page switches it. */
+  refreshPalette() {
+    const p = ClothDataEngine.readPalette();
+    this.palette.ink.copy(p.ink);
+    this.palette.silk.copy(p.silk);
+    this.palette.zari.copy(p.zari);
+    this.palette.sindoor.copy(p.sindoor);
+    this.renderer.setClearColor(this.palette.ink.clone().convertSRGBToLinear(), 1);
+  }
+
+  private palette: FilmPalette;
   private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
@@ -125,7 +158,8 @@ export class ClothDataEngine {
       depth: false,
       stencil: false,
     });
-    this.renderer.setClearColor(new THREE.Color("#052B30"), 1);
+    this.palette = ClothDataEngine.readPalette();
+    this.renderer.setClearColor(this.palette.ink.clone().convertSRGBToLinear(), 1);
     this.renderer.setPixelRatio(this.dpr);
 
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
@@ -220,6 +254,7 @@ export class ClothDataEngine {
         uChromaticAberration: { value: 0.0018 },
         uGrainStrength: { value: 0.018 },
         uTime: { value: 0 },
+        uGround: { value: this.palette.ink },
       },
       depthTest: false,
       depthWrite: false,
@@ -364,6 +399,11 @@ export class ClothDataEngine {
         uVermilionMix: { value: tl.vermilionMix },
         uAlphaScale: { value: cfg.alphaScale },
         uTime: { value: this.elapsed },
+        uPointerNdc: { value: this.pointerNdc },
+        uTorch: { value: 0 },
+        uSilk: { value: this.palette.silk },
+        uZari: { value: this.palette.zari },
+        uSindoor: { value: this.palette.sindoor },
       },
     });
 
@@ -378,7 +418,7 @@ export class ClothDataEngine {
     const cfg = TIER_CONFIGS[this.tier];
     this.gradeMat.uniforms.uBloomStrength.value = cfg.bloom ? 0.52 : 0.0;
     this.gradeMat.uniforms.uChromaticAberration.value = cfg.chromaticAberration ? 0.0018 : 0.0;
-    this.gradeMat.uniforms.uGrainStrength.value = cfg.grain ? 0.018 : 0.0;
+    this.gradeMat.uniforms.uGrainStrength.value = cfg.grain ? 0.008 : 0.0;
   }
 
   private rebuildRenderTargets(w: number, h: number): void {
@@ -594,6 +634,7 @@ export class ClothDataEngine {
         tu.uTurmericMix.value = tl.turmericMix;
         tu.uVermilionMix.value = tl.vermilionMix;
         tu.uAlphaScale.value = TIER_CONFIGS[this.tier].alphaScale;
+        tu.uTorch.value = this.deterministic ? 0 : this.pointerStrength;
         tu.uTime.value = this.elapsed;
       }
     }
