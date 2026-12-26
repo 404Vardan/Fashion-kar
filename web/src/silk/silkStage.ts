@@ -130,6 +130,13 @@ void main() {
   // Sparkle where light catches the zari
   float glint = pow(an1, 6.0) * band * (0.6 + 0.4 * sin(uTime * 3.0 + vUv.x * 80.0));
   col += uGold * glint * 2.2 * (0.6 + uGlow);
+  // A light runs along the zari every few seconds, like a jeweller turning the cloth
+  float run = fract(uTime * 0.16);
+  float sweep = exp(-pow((vUv.x - (run * 1.4 - 0.2)) * 18.0, 2.0));
+  float onZari = max(band * (0.55 + 0.45 * diamond), line);
+  col += uGold * sweep * onZari * 2.4;
+  // ...and a faint satin sheen follows it across the cloth
+  col += mix(uColA, uGold, 0.5) * sweep * (1.0 - band) * fres * 0.35;
   col *= 1.0 + uGlow * 0.18;
   gl_FragColor = vec4(col, 1.0);
 }
@@ -198,32 +205,41 @@ void main() {
 }
 `;
 
+// Out-of-focus bokeh: a few large soft lights drifting in depth (not a field of specks)
 const DUST_VERT = /* glsl */ `
 attribute float aSeed;
 uniform float uTime, uPixel, uLift;
-varying float vBright, vRose;
+varying float vBright, vRose, vSoft;
 void main() {
   vec3 p = position;
   float h = 10.0;
-  p.y = mod(p.y + uTime * (0.12 + aSeed * 0.18) + uLift, h) - h * 0.5;
-  p.x += sin(uTime * 0.4 + aSeed * 30.0) * 0.35;
+  p.y = mod(p.y + uTime * (0.05 + aSeed * 0.06) + uLift * 0.6, h) - h * 0.5;
+  p.x += sin(uTime * 0.18 + aSeed * 30.0) * 0.5;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  float tw = 0.5 + 0.5 * sin(uTime * (1.5 + aSeed * 3.0) + aSeed * 50.0);
-  vBright = (aSeed > 0.93 ? 2.6 : 0.8) * (0.35 + 0.65 * tw);
-  vRose = step(0.7, fract(aSeed * 13.7));
-  gl_PointSize = min(uPixel * (aSeed > 0.93 ? 3.2 : 1.6) / -mv.z, 14.0);
+  float breathe = 0.75 + 0.25 * sin(uTime * (0.35 + aSeed * 0.5) + aSeed * 50.0);
+  // Lights far from the focal plane are bigger, softer and dimmer
+  float defocus = clamp(abs(-mv.z - 8.0) / 6.0, 0.0, 1.0);
+  vSoft = defocus;
+  vBright = breathe * mix(0.5, 0.22, defocus);
+  vRose = step(0.72, fract(aSeed * 13.7));
+  gl_PointSize = clamp(uPixel * mix(5.0, 14.0, defocus) * (0.6 + aSeed * 0.8) / -mv.z, 6.0, 120.0);
 }
 `;
 
 const DUST_FRAG = /* glsl */ `
 uniform vec3 uGold, uRose;
 uniform float uOpacity;
-varying float vBright, vRose;
+varying float vBright, vRose, vSoft;
 void main() {
-  float r = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, r);
-  gl_FragColor = vec4(mix(uGold, uRose, vRose) * vBright, a * uOpacity);
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  if (r > 1.0) discard;
+  // Lens bokeh: a flat disc with a faintly brighter rim, softer when further out of focus
+  float edge = mix(0.12, 0.45, vSoft);
+  float disc = 1.0 - smoothstep(1.0 - edge, 1.0, r);
+  float rim = smoothstep(0.55, 0.9, r) * (1.0 - vSoft) * 0.35;
+  float a = disc * (0.55 + rim) * vBright * uOpacity;
+  gl_FragColor = vec4(mix(uGold, uRose, vRose) * a, a);
 }
 `;
 
@@ -318,7 +334,7 @@ const GRADE_SHADER = {
       float ca = dot(c, c) * (0.006 + abs(uVel) * 0.09);
       vec2 uv = vUv + vec2(0.0, c.x * c.x * uVel * 0.02);
       vec3 col = vec3(texture2D(tDiffuse, uv + c * ca + vec2(0.0, uVel * 0.004)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - c * ca - vec2(0.0, uVel * 0.004)).b);
-      col += vec3(0.96, 0.65, 0.2) * uFlash * (1.0 - length(c) * 1.2);
+      col += vec3(0.89, 0.75, 0.5) * uFlash * (1.0 - length(c) * 1.2);
       col *= 1.0 - smoothstep(0.35, 0.95, length(c * vec2(uAspect * 0.75, 1.0))) * 0.55;
       col += (hash(vUv * 900.0 + fract(uTime) * 17.0) - 0.5) * 0.035;
       gl_FragColor = vec4(col, 1.0);
@@ -326,11 +342,11 @@ const GRADE_SHADER = {
 };
 
 const SWATCH_COLOURS: [string, string][] = [
-  ["#0B6E6E", "#F2E6D0"], ["#C81E63", "#F5A524"], ["#1F3A93", "#E9E4DA"], ["#A3154F", "#F6ECDD"],
-  ["#2E4A7D", "#5E7FB8"], ["#F5A524", "#C81E63"], ["#EADBC2", "#9C6B3E"], ["#052B30", "#14A3A3"],
-  ["#7A1E3A", "#E7B04F"], ["#264653", "#E9C46A"], ["#D94F70", "#FCE7EF"], ["#3D5A40", "#D9C9A3"],
-  ["#F2B134", "#2A1A0E"], ["#0E7C7B", "#F28AB3"], ["#5B2A86", "#F5A524"], ["#C0392B", "#F6ECDD"],
-  ["#1B1B1B", "#E5E1D8"], ["#8EC5C0", "#0B3A40"],
+  ["#C19A6B", "#F3EBDD"], ["#6B1E2E", "#E2BE7E"], ["#22304F", "#E9E4DA"], ["#3E4A2F", "#E8DCC4"],
+  ["#4A6A8C", "#C9D6E3"], ["#E2BE7E", "#6B1E2E"], ["#EADBC2", "#8A6A44"], ["#141210", "#C9B08A"],
+  ["#7A2E3A", "#E6C3B4"], ["#2F3B33", "#D8C7A1"], ["#C98A97", "#F6E8EA"], ["#5C5A3A", "#E3D6B4"],
+  ["#B5803A", "#2A1A0E"], ["#8A6A44", "#F0B3BF"], ["#3B2A40", "#E2BE7E"], ["#9E3B2E", "#F3EBDD"],
+  ["#1B1B1B", "#E5E1D8"], ["#A9B7B0", "#2B2A27"],
 ];
 const SWATCH_COUNT = SWATCH_COLOURS.length;
 const MATCHED = [2, 9, 13];
@@ -432,9 +448,9 @@ export class SilkStage {
         fragmentShader: BACKDROP_FRAG,
         depthWrite: false,
         uniforms: {
-          uCenter: { value: new THREE.Color("#0A3F45") },
-          uEdge: { value: new THREE.Color("#02171A") },
-          uGlow: { value: new THREE.Color("#B0164F") },
+          uCenter: { value: new THREE.Color("#1D1713") },
+          uEdge: { value: new THREE.Color("#0B0908") },
+          uGlow: { value: new THREE.Color("#8E2F48") },
           uGlowPos: { value: new THREE.Vector2(0.75, 0.6) },
           uGlowAmt: { value: 0.35 },
         },
@@ -466,7 +482,7 @@ export class SilkStage {
           uRipple: { value: new THREE.Vector4(0, 0, -100, 0) },
           uColA: { value: this.colA },
           uColB: { value: this.colB },
-          uDeep: { value: new THREE.Color("#03161A") },
+          uDeep: { value: new THREE.Color("#0C0A09") },
           uGold: { value: this.colG },
           uGlow: { value: 0 },
           uSoft: { value: 0 },
@@ -514,7 +530,7 @@ export class SilkStage {
           uTime: { value: 0 },
           uOpacity: { value: 0 },
           uScan: { value: 0 },
-          uRani: { value: new THREE.Color("#E8317A") },
+          uRani: { value: new THREE.Color("#D9677F") },
         },
       }),
       SWATCH_COUNT
@@ -524,13 +540,13 @@ export class SilkStage {
     this.scene.add(this.swatches);
 
     // Zari dust
-    const n = this.lowPower ? 500 : 1600;
+    const n = this.lowPower ? 32 : 72;
     const pos = new Float32Array(n * 3);
     const dSeed = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 18;
       pos[i * 3 + 1] = Math.random() * 10;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 9 - 1;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 1;
       dSeed[i] = Math.random();
     }
     const dGeo = new THREE.BufferGeometry();
@@ -544,13 +560,14 @@ export class SilkStage {
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
+        premultipliedAlpha: true,
         uniforms: {
           uTime: { value: 0 },
           uPixel: { value: 1 },
           uLift: { value: 0 },
           uOpacity: { value: 0.85 },
-          uGold: { value: new THREE.Color("#F5A524") },
-          uRose: { value: new THREE.Color("#F28AB3") },
+          uGold: { value: new THREE.Color("#E2BE7E") },
+          uRose: { value: new THREE.Color("#F0B3BF") },
         },
       })
     );
@@ -586,7 +603,7 @@ export class SilkStage {
           uOn: { value: [0, 0, 0] },
           uTime: { value: 0 },
           uPixel: { value: 1 },
-          uColor: { value: new THREE.Color("#F5A524") },
+          uColor: { value: new THREE.Color("#E2BE7E") },
         },
       })
     );
@@ -710,8 +727,8 @@ export class SilkStage {
           uMouse: { value: new THREE.Vector3(99, 99, 0) },
           uOpacity: { value: 0 },
           uSpan: { value: w * 0.5 },
-          uGold: { value: new THREE.Color("#F5A524") },
-          uRose: { value: new THREE.Color("#F28AB3") },
+          uGold: { value: new THREE.Color("#E2BE7E") },
+          uRose: { value: new THREE.Color("#F0B3BF") },
         },
       })
     );
