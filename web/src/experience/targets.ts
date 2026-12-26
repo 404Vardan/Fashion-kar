@@ -218,8 +218,9 @@ export function generateTargetBuffer(id: KeyframeId, texSize: number): Float32Ar
         (rng() - 0.5) * (isContour ? 0.03 : 0.14);
       z = Math.cos(t * 1.6 + phase) * 0.42 + (rng() - 0.5) * 0.12;
     } else if (id === "act2_cloth") {
-      const gx = (i % texSize + (rng() - 0.5)) / texSize;
-      const gy = (Math.floor(i / texSize) + (rng() - 0.5)) / texSize;
+      // Exact grid (no jitter) so warp and weft line up into a real weave
+      const gx = (i % texSize + 0.5) / texSize;
+      const gy = (Math.floor(i / texSize) + 0.5) / texSize;
       const u = gx * 2 - 1;
       const v = gy * 2 - 1;
       if (isContour && rng() < 0.35) {
