@@ -58,6 +58,8 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Node.js, not Edge: Vercel services (vercel.json) do not support Edge functions
+  runtime: "nodejs",
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
