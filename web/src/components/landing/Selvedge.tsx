@@ -39,15 +39,15 @@ export function Selvedge({ activeAct, onJump, hidden = false }: SelvedgeProps) {
                 <span
                   aria-hidden="true"
                   className={`absolute overflow-hidden max-md:inset-0 md:inset-y-0 md:left-0 md:w-2 md:ft-weft ${
-                    isActive ? "text-[#F6ECDD]/45" : "text-[#F6ECDD]/22"
-                  } max-md:bg-[#F6ECDD]/18`}
+                    isActive ? "text-(--silk)/45" : "text-(--silk)/22"
+                  } max-md:bg-(--silk)/18`}
                 >
                   <span
-                    className="absolute inset-0 origin-left bg-[#F5A524] md:hidden"
+                    className="absolute inset-0 origin-left bg-(--zari) md:hidden"
                     style={{ transform: `scaleX(${fill})` }}
                   />
                   <span
-                    className="absolute inset-0 hidden origin-top bg-[#F5A524] md:block"
+                    className="absolute inset-0 hidden origin-top bg-(--zari) md:block"
                     style={{ transform: `scaleY(${fill})` }}
                   />
                 </span>
@@ -57,8 +57,8 @@ export function Selvedge({ activeAct, onJump, hidden = false }: SelvedgeProps) {
                     "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
                   }`}
                 >
-                  <span className="ft-display text-[15px] text-[#F5A524]">{act.hindi}</span>
-                  <span className="text-[#F6ECDD]/80">{act.title}</span>
+                  <span className="ft-display text-[15px] text-(--zari)">{act.hindi}</span>
+                  <span className="text-(--silk)/80">{act.title}</span>
                 </span>
               </button>
             </li>

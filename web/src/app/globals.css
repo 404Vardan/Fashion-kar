@@ -38,9 +38,32 @@ body {
   --zari: #f5a524;
   --sindoor: #e8317a;
   --thread: #9ec2bd;
+  --zari-hi: #ffc24d;
+  --sindoor-hi: #ff6fa8;
+  --sindoor-deep: #c81e63;
+  --sindoor-deeper: #a3154f;
+  --sindoor-night: #2a0716;
   --font-editorial: var(--font-display), Georgia, serif;
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "ss01", "kern";
+}
+
+/* Film landing palettes (one is the default; others preview with ?palette=) */
+.ft-film[data-palette="noir"],
+.ft-silk {
+  --ink: #0b0a09; --vat: #1c1915; --silk: #f2e8da; --zari: #d9b36c; --zari-hi: #f1d49b;
+  --sindoor: #e39aa6; --sindoor-hi: #f5c0c8; --sindoor-deep: #9e2a3f; --sindoor-deeper: #6e1a2b;
+  --sindoor-night: #1e0a0f; --thread: #a59c8f;
+}
+.ft-film[data-palette="aubergine"] {
+  --ink: #1a0d1e; --vat: #2c1534; --silk: #f6ecdd; --zari: #f2a93b; --zari-hi: #ffc86b;
+  --sindoor: #e0457b; --sindoor-hi: #ff7da8; --sindoor-deep: #b0245a; --sindoor-deeper: #7e1745;
+  --sindoor-night: #12060f; --thread: #bba6c2;
+}
+.ft-film[data-palette="indigo"] {
+  --ink: #0a1030; --vat: #15205a; --silk: #f4eee2; --zari: #f5a524; --zari-hi: #ffc24d;
+  --sindoor: #ff6a4d; --sindoor-hi: #ff9a80; --sindoor-deep: #d2452b; --sindoor-deeper: #9e2f1c;
+  --sindoor-night: #1a0905; --thread: #9fa9cc;
 }
 
 .ft-display {
@@ -74,11 +97,11 @@ body {
 .ft-leheriya {
   background-image: repeating-linear-gradient(
     -38deg,
-    #f5a524 0 7px,
-    #e8317a 7px 15px,
-    #f6ecdd 15px 17px,
-    #a3154f 17px 25px,
-    #0b3f45 25px 28px
+    var(--zari) 0 7px,
+    var(--sindoor) 7px 15px,
+    var(--silk) 15px 17px,
+    var(--sindoor-deeper) 17px 25px,
+    var(--vat) 25px 28px
   );
 }
 
@@ -86,10 +109,10 @@ body {
 .ft-bandhani {
   background-image: radial-gradient(
       circle at center,
-      rgba(246, 236, 221, 0.1) 0 1.6px,
+      color-mix(in srgb, var(--silk) 10.0%, transparent) 0 1.6px,
       transparent 2px
     ),
-    radial-gradient(circle at center, rgba(246, 236, 221, 0.06) 0 1.2px, transparent 1.6px);
+    radial-gradient(circle at center, color-mix(in srgb, var(--silk) 6.0%, transparent) 0 1.2px, transparent 1.6px);
   background-size: 22px 22px, 22px 22px;
   background-position: 0 0, 11px 11px;
 }
@@ -154,13 +177,13 @@ body {
 
 /* Small copy floating over the film keeps contrast with a soft ground-coloured halo */
 .ft-halo {
-  text-shadow: 0 0 22px #052b30, 0 0 8px #052b30, 0 0 2px #052b30;
+  text-shadow: 0 0 22px var(--ink), 0 0 8px var(--ink), 0 0 2px var(--ink);
 }
 
 /* Outline display type: lets the threads show through the letters */
 .ft-outline {
   color: transparent;
-  -webkit-text-stroke: 1.5px rgba(246, 236, 221, 0.55);
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--silk) 55.0%, transparent);
 }
 
 /* Hero: letters rise into place once, on load */
@@ -517,7 +540,8 @@ body {
 .ft-loader-hindi { color: #F5A524; font-size: 1.2rem; opacity: .85; }
 
 /* Landing: cursor with a gold thread */
-.ft-cursor-on .ft-silk, .ft-cursor-on .ft-silk a, .ft-cursor-on .ft-silk button { cursor: none; }
+.ft-cursor-on .ft-silk, .ft-cursor-on .ft-silk a, .ft-cursor-on .ft-silk button,
+.ft-cursor-on .ft-film, .ft-cursor-on .ft-film a, .ft-cursor-on .ft-film button { cursor: none; }
 .ft-cursor { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0; transition: opacity .3s; }
 .ft-cursor-on .ft-cursor { opacity: 1; }
 .ft-cursor-thread { position: absolute; inset: 0; width: 100%; height: 100%; }
