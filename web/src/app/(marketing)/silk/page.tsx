@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
+import { FxSpot } from "@/silk/FxSpot";
 import { COLOURWAYS } from "@/silk/colourways";
 import { FxCursor } from "@/silk/FxCursor";
 import type { SilkStage } from "@/silk/silkStage";
@@ -30,7 +31,7 @@ const WAYS = [
 const TAGS = [
   { k: "Fabric", v: "Silk satin · 96%" },
   { k: "Border", v: "Zari · detected" },
-  { k: "Colour", v: "Peacock #0B6E6E" },
+  { k: "Colour", v: "Champagne #E2BE7E" },
   { k: "Exact match", v: "94%" },
   { k: "Close match", v: "91%" },
   { k: "Close match", v: "86%" },
@@ -251,7 +252,7 @@ export default function SilkLandingPage() {
         el.style.transform = f > 0
           ? `translate(${(dx / (d || 1)) * k}px, ${(dy / (d || 1)) * k}px) rotate(${(dx / (d || 1)) * f * 9}deg)`
           : "";
-        el.style.color = f > 0.35 ? "#F5A524" : "";
+        el.style.color = f > 0.35 ? "#E2BE7E" : "";
       }
     };
     if (!reduced) window.addEventListener("pointermove", onPointer, { passive: true });
@@ -364,6 +365,7 @@ export default function SilkLandingPage() {
   return (
     <div ref={root} className={`ft-silk relative min-h-screen overflow-x-clip text-[#F6ECDD] ${no3d ? "ft-silk-no3d" : ""}`}>
       {!no3d && <SilkCanvas onReady={onReady} onUnavailable={onUnavailable} />}
+      <FxSpot />
       <div aria-hidden="true" className="ft-silk-scrim pointer-events-none fixed inset-0 z-[1]" />
       <FxCursor />
 
@@ -398,7 +400,7 @@ export default function SilkLandingPage() {
       <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-5 py-4 md:px-10 md:py-6">
         <Link href="/" className="ft-magnetic flex items-baseline gap-2.5" aria-label="Fashion Twin home">
           <span className="ft-display text-[22px] leading-none md:text-[26px]">Fashion Twin</span>
-          <span className="ft-display hidden text-[15px] leading-none text-[#F5A524] sm:inline">फ़ैशन ट्विन</span>
+          <span className="ft-display hidden text-[15px] leading-none text-[#E2BE7E] sm:inline">फ़ैशन ट्विन</span>
         </Link>
         <nav className="flex items-center gap-1 md:gap-2">
           <a href="#stage-match" className="ft-navlink ft-magnetic hidden md:inline-flex">How it works</a>
@@ -426,7 +428,7 @@ export default function SilkLandingPage() {
           </h1>
           <div className="mt-8 grid items-end gap-8 md:grid-cols-[1fr_auto]">
             <div>
-              <p className="ft-fade ft-display text-[22px] text-[#F5A524] md:text-[26px]">जो देखा, वो पहना</p>
+              <p className="ft-fade ft-display text-[22px] text-[#E2BE7E] md:text-[26px]">जो देखा, वो पहना</p>
               <p className="ft-fade mt-3 max-w-[46ch] text-[17px] leading-relaxed text-[#F6ECDD]/85">
                 Screenshot any look from Pinterest or Instagram. Fashion Twin finds every piece in your own
                 wardrobe, and tells you exactly what&apos;s missing.
@@ -459,6 +461,7 @@ export default function SilkLandingPage() {
           <div className="ft-skew sticky top-0 flex min-h-[100svh] max-w-xl flex-col justify-center py-24">
             <p className="ft-meta ft-reveal">01 · Your closet</p>
             <h2 className="ft-display ft-h2 ft-rise"><Words text="Every piece you own, floating in one place." /></h2>
+            <span aria-hidden="true" className="ft-stitch" />
             <p className="ft-reveal mt-6 max-w-[42ch] text-[17px] leading-relaxed text-[#F6ECDD]/85">
               Snap your clothes once. Fashion Twin tags each one by slot, colour, fabric and occasion, from kurtas
               and lehengas to cargos and blazers. Hover a swatch to spin it.
@@ -476,12 +479,13 @@ export default function SilkLandingPage() {
           <div className="ft-skew sticky top-0 flex min-h-[100svh] max-w-xl flex-col justify-center py-24">
             <p className="ft-meta ft-reveal">02 · The match</p>
             <h2 className="ft-display ft-h2 ft-rise"><Words text="Screenshot it. We find it." /></h2>
-            <div className="ft-reveal ft-glass ft-scanbox mt-8 space-y-5 p-6">
+            <span aria-hidden="true" className="ft-stitch" />
+            <div className="ft-reveal ft-glass ft-spot ft-scanbox mt-8 space-y-5 p-6">
               {MATCHES.map((m) => (
                 <div key={m.piece}>
                   <div className="flex items-baseline justify-between gap-4 text-[15px]">
                     <span className="font-semibold">{m.piece}</span>
-                    <span className={m.pct ? "text-[#F5A524]" : "text-[#F28AB3]"}>
+                    <span className={m.pct ? "text-[#E2BE7E]" : "text-[#F0B3BF]"}>
                       {m.label}
                       {m.pct ? <> · <span className="ft-count" data-to={m.pct}>0%</span></> : null}
                     </span>
@@ -498,9 +502,10 @@ export default function SilkLandingPage() {
           <div className="sticky top-0 flex min-h-[100svh] flex-col items-center justify-end pb-14 pt-24 text-center md:justify-center md:pb-24">
             <p className="ft-meta ft-reveal">03 · Wear it three ways</p>
             <h2 className="ft-display ft-h2 ft-rise ft-skew mx-auto max-w-4xl"><Words text="One look. Three colourways." /></h2>
+            <span aria-hidden="true" className="ft-stitch mx-auto" />
             <div className="ft-way-grid mt-10 grid w-full max-w-5xl gap-3 md:grid-cols-3">
               {WAYS.map((w, i) => (
-                <article key={w.tag} data-cursor={w.tag} className={`ft-way ft-glass p-5 text-left ${way === i ? "is-on" : ""}`}>
+                <article key={w.tag} data-cursor={w.tag} className={`ft-way ft-glass ft-spot p-5 text-left ${way === i ? "is-on" : ""}`}>
                   <div className="flex items-center justify-between">
                     <span className="ft-display text-[34px] leading-none">{w.tag}</span>
                     <span className="flex gap-1.5">
