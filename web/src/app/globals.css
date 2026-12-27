@@ -537,6 +537,17 @@ body {
   transition: opacity .25s linear;
 }
 
+/* Garment outlines embroidered in running stitch (Embroidery) */
+.ft-embroider svg { overflow: visible; filter: drop-shadow(0 0 6px rgba(226, 190, 126, .35)); }
+.ft-emb-guide { fill: none; stroke: rgba(246, 236, 221, .14); stroke-width: .8; stroke-dasharray: 2.4 2.2; }
+.ft-emb-thread { fill: none; stroke: #E2BE7E; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 3 2.4; }
+.ft-emb-reveal {
+  fill: none; stroke: #fff; stroke-width: 6; stroke-dasharray: 1 1;
+  /* each garment starts a little after the previous one */
+  stroke-dashoffset: calc(1 - clamp(0, var(--p, 0) * 1.7 - var(--k) * .3, 1));
+}
+.ft-emb-label { font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(246, 236, 221, .55); }
+
 /* Stitch line that sews itself under a heading */
 .ft-stitch {
   position: relative; display: block; width: min(240px, 45%); height: 2px; margin-top: 1.4rem;

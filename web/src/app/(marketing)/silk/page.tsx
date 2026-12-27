@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { FxSpot } from "@/silk/FxSpot";
+import { Embroidery } from "@/silk/Embroidery";
 import { ScrubText } from "@/silk/ScrubText";
 import { COLOURWAYS } from "@/silk/colourways";
 import { FxCursor } from "@/silk/FxCursor";
@@ -472,6 +473,7 @@ export default function SilkLandingPage() {
                 <li key={t} className={`ft-chip ${i === 0 ? "ft-chip-gold" : ""}`}>{t}</li>
               ))}
             </ul>
+            <Embroidery />
           </div>
         </section>
 
