@@ -531,6 +531,12 @@ body {
 .ft-spot.is-lit { transition: transform .15s ease-out, translate 1.1s cubic-bezier(.2,.8,.2,1), rotate 1.1s cubic-bezier(.2,.8,.2,1), opacity .8s ease, border-color .4s, box-shadow .4s; }
 .ft-way.ft-spot.is-on { --lift: -8px; transform: perspective(900px) translateY(var(--lift)) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); }
 
+/* Paragraph that lights up word by word with its section's scroll progress (ScrubText) */
+.ft-scrub [aria-hidden] > span {
+  opacity: clamp(.16, calc(var(--p, 0) * var(--n) * 1.25 - var(--i) + 1), 1);
+  transition: opacity .25s linear;
+}
+
 /* Stitch line that sews itself under a heading */
 .ft-stitch {
   position: relative; display: block; width: min(240px, 45%); height: 2px; margin-top: 1.4rem;

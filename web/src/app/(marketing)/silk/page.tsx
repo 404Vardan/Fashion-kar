@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { FxSpot } from "@/silk/FxSpot";
+import { ScrubText } from "@/silk/ScrubText";
 import { COLOURWAYS } from "@/silk/colourways";
 import { FxCursor } from "@/silk/FxCursor";
 import type { SilkStage } from "@/silk/silkStage";
@@ -462,10 +463,10 @@ export default function SilkLandingPage() {
             <p className="ft-meta ft-reveal">01 · Your closet</p>
             <h2 className="ft-display ft-h2 ft-rise"><Words text="Every piece you own, floating in one place." /></h2>
             <span aria-hidden="true" className="ft-stitch" />
-            <p className="ft-reveal mt-6 max-w-[42ch] text-[17px] leading-relaxed text-[#F6ECDD]/85">
-              Snap your clothes once. Fashion Twin tags each one by slot, colour, fabric and occasion, from kurtas
-              and lehengas to cargos and blazers. Hover a swatch to spin it.
-            </p>
+            <ScrubText
+              className="ft-reveal mt-6 max-w-[42ch] text-[17px] leading-relaxed text-[#F6ECDD]"
+              text="Snap your clothes once. Fashion Twin tags each one by slot, colour, fabric and occasion, from kurtas and lehengas to cargos and blazers. Hover a swatch to spin it."
+            />
             <ul className="ft-reveal mt-7 flex flex-wrap gap-2">
               {["54 garment types", "Indian & Western", "Colour in ΔE, not guesses", "Private by default"].map((t, i) => (
                 <li key={t} className={`ft-chip ${i === 0 ? "ft-chip-gold" : ""}`}>{t}</li>

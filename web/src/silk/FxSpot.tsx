@@ -5,7 +5,10 @@ import { useEffect } from "react";
 /**
  * Small page-wide effects for the silk landing page:
  * - `.ft-spot` cards get a light that follows the cursor and tilt toward it;
- * - `.ft-stitch` lines sew themselves in when they scroll into view.
+ * - `.ft-stitch` lines sew themselves in when they scroll into view;
+ * - `[data-progress]` elements get --p (0..1), how far their section has been scrolled through,
+ *   which drives the word-by-word paragraph reveal and the embroidered garment outlines;
+ * - the page root gets --page-p for the stitched seam that tracks reading progress.
  */
 export function FxSpot() {
   useEffect(() => {
@@ -68,7 +71,37 @@ export function FxSpot() {
       if (el.previousElementSibling) io.observe(el.previousElementSibling);
     });
 
+    // Scroll progress: one rAF per frame at most, a few style writes per frame
+    const tracked = Array.from(document.querySelectorAll<HTMLElement>("[data-progress]")).map((el) => ({
+      el,
+      section: el.closest("section") ?? el,
+    }));
+    const root = document.querySelector<HTMLElement>(".ft-silk");
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = 0;
+        const vh = window.innerHeight;
+        for (const { el, section } of tracked) {
+          const r = section.getBoundingClientRect();
+          // 0 when the section is half on screen, 1 when its sticky stretch is used up
+          const span = Math.max(1, r.height - vh * 0.5);
+          const p = Math.min(1, Math.max(0, (vh * 0.5 - r.top) / span));
+          el.style.setProperty("--p", reduced ? "1" : p.toFixed(3));
+        }
+        const max = document.documentElement.scrollHeight - vh;
+        root?.style.setProperty("--page-p", max > 0 ? (window.scrollY / max).toFixed(4) : "0");
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+
     return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       document.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       io.disconnect();
