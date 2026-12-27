@@ -368,6 +368,7 @@ export default function SilkLandingPage() {
     <div ref={root} className={`ft-silk relative min-h-screen overflow-x-clip text-[#F6ECDD] ${no3d ? "ft-silk-no3d" : ""}`}>
       {!no3d && <SilkCanvas onReady={onReady} onUnavailable={onUnavailable} />}
       <FxSpot />
+      <div aria-hidden="true" className="ft-seam" />
       <div aria-hidden="true" className="ft-silk-scrim pointer-events-none fixed inset-0 z-[1]" />
       <FxCursor />
 

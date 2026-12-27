@@ -548,6 +548,18 @@ body {
 }
 .ft-emb-label { font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(246, 236, 221, .55); }
 
+/* Stitched seam across the top that tracks how far down the page you are */
+.ft-seam {
+  position: fixed; top: 0; left: 0; z-index: 40; height: 2px; width: 100%; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #E2BE7E 0 10px, transparent 10px 16px);
+  transform-origin: left; transform: scaleX(var(--page-p, 0));
+}
+.ft-seam::after {
+  content: ""; position: absolute; right: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+  background: #F6ECDD; box-shadow: 0 0 10px 2px rgba(226, 190, 126, .9);
+  transform: scaleX(calc(1 / max(var(--page-p, 0), .001)));
+}
+
 /* Stitch line that sews itself under a heading */
 .ft-stitch {
   position: relative; display: block; width: min(240px, 45%); height: 2px; margin-top: 1.4rem;
