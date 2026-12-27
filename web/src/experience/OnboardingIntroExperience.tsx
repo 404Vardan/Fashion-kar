@@ -27,7 +27,16 @@ export function OnboardingIntroExperience({ onComplete }: OnboardingIntroExperie
 
     // Reduced Mid/Low tier inside onboarding
     const reducedTier = detected === "high" ? "mid" : detected;
-    const engine = new ClothDataEngine(canvasRef.current, reducedTier);
+    let engine: ClothDataEngine;
+    try {
+      engine = new ClothDataEngine(canvasRef.current, reducedTier);
+    } catch {
+      // WebGL can still fail here (context limit, blocked GPU, lost context): show the still
+      // version instead of taking the whole Profile page down
+      setIsStatic(true);
+      const t = window.setTimeout(onComplete, 6000);
+      return () => window.clearTimeout(t);
+    }
     const startMs = performance.now();
     const durationMs = 10_000;
     let raf = 0;

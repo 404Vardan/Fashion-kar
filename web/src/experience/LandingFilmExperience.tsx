@@ -42,12 +42,16 @@ export function LandingFilmExperience({
     reason: string
   ) {
     if (!canvasRef.current) return null;
-    const engine = new ClothDataEngine(
-      canvasRef.current,
-      selectedTier,
-      (t) => setTelemetry(t),
-      reason
-    );
+    let engine: ClothDataEngine;
+    try {
+      engine = new ClothDataEngine(canvasRef.current, selectedTier, (t) => setTelemetry(t), reason);
+    } catch {
+      // WebGL can still fail after detection (context limit, blocked GPU): play the still version
+      setTier("static");
+      setTierReason("Static mode: the browser could not start WebGL.");
+      onStaticChange?.(true);
+      return null;
+    }
     engineRef.current = engine;
 
     const lenis = new Lenis({
