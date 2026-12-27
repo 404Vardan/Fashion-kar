@@ -7,6 +7,7 @@ import threadVertSource from "./shaders/thread.vert.glsl";
 import threadFragSource from "./shaders/thread.frag.glsl";
 import bloomFragSource from "./shaders/bloom.frag.glsl";
 import postGradeFragSource from "./shaders/postGrade.frag.glsl";
+import { createKurta, type Kurta } from "../silk/kurta";
 import { evaluateMasterTimeline } from "./actsData";
 import { generateTargetBuffer, type KeyframeId } from "./targets";
 import {
@@ -119,6 +120,10 @@ export class ClothDataEngine {
   private autoAdapt = true;
   private deterministic = false;
   private progress = 0;
+  // Act 5: a solid kurta woven onto the thread figure
+  private kurta: Kurta | null = null;
+  private kurtaColA = new THREE.Color();
+  private kurtaColB = new THREE.Color();
   private elapsed = 0;
   private rafId: number | null = null;
   private lastNow = 0;
@@ -178,6 +183,11 @@ export class ClothDataEngine {
 
     this.initPostMaterials();
     this.rebuildTierPipeline(initialTier);
+
+    this.kurta = createKurta(initialTier === "low", "#" + this.palette.ink.getHexString());
+    this.kurta.group.renderOrder = -1;
+    this.kurta.group.traverse((o) => (o.renderOrder = -1));
+    this.scene.add(this.kurta.group);
     this.handleResize();
 
     window.addEventListener("resize", this.handleResize);
@@ -437,7 +447,8 @@ export class ClothDataEngine {
       magFilter: THREE.LinearFilter,
       depthBuffer: false,
     };
-    this.rtScene = new THREE.WebGLRenderTarget(pw, ph, opts);
+    // The scene target keeps depth so the kurta hides the threads behind it (threads test, never write)
+    this.rtScene = new THREE.WebGLRenderTarget(pw, ph, { ...opts, depthBuffer: true });
     this.rtBloomA = new THREE.WebGLRenderTarget(bw, bh, opts);
     this.rtBloomB = new THREE.WebGLRenderTarget(bw, bh, opts);
 
@@ -639,6 +650,8 @@ export class ClothDataEngine {
       }
     }
 
+    if (renderFrame) this.updateKurta(tl.progress, tl.figureYaw);
+
     if (renderFrame) {
       const cfg = TIER_CONFIGS[this.tier];
       if (this.rtScene && this.rtBloomA && this.rtBloomB && this.bloomMat && this.gradeMat && this.postQuad) {
@@ -732,6 +745,38 @@ export class ClothDataEngine {
     };
   }
 
+  /**
+   * Act 5 ("Try the whole look"): the threads have formed a figure; a real kurta weaves itself
+   * onto it from the hem up, holds while the figure turns, then frays away before Act 6.
+   */
+  private updateKurta(p: number, yaw: number): void {
+    const k = this.kurta;
+    if (!k) return;
+    const smooth = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const weave = smooth(0.775, 0.84, p) * (1 - smooth(0.875, 0.905, p));
+    k.group.visible = weave > 0.002;
+    if (!k.group.visible) return;
+    // Model space of the /silk kurta (hem -1.45, neck 1.22) scaled onto the figure (hem -0.24, neck 0.85)
+    k.group.scale.setScalar(0.41);
+    k.group.position.set(0, 0.35, 0);
+    k.group.rotation.set(0, yaw + Math.sin(this.elapsed * 0.6) * 0.05, 0);
+    // Shot silk in the page's own colours: sindoor turning to zari, with zari borders
+    this.kurtaColA.copy(this.palette.sindoor).multiplyScalar(0.5);
+    this.kurtaColB.copy(this.palette.sindoor).lerp(this.palette.zari, 0.6).multiplyScalar(0.9);
+    k.update({
+      time: this.elapsed,
+      wind: 0,
+      colA: this.kurtaColA,
+      colB: this.kurtaColB,
+      gold: this.palette.zari,
+      fade: Math.min(1, weave * 1.6),
+      revealY: -0.3 + weave * 1.25,
+    });
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -752,6 +797,8 @@ export class ClothDataEngine {
     this.pendingQueries = [];
 
     this.disposeTierResources();
+    this.kurta?.dispose();
+    this.kurta = null;
     this.rtScene?.dispose();
     this.rtBloomA?.dispose();
     this.rtBloomB?.dispose();
