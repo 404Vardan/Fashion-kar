@@ -209,7 +209,8 @@ export default function SilkLandingPage() {
       }
       if (y >= tops[tops.length - 1]) s = tops.length - 1;
       stageRef.current?.setStage(s);
-      const w = s < 3 ? 0 : Math.min(2, Math.floor((s - 3) * 3));
+      // +0.2 keeps the lit card in step with the colour change, which finishes early in each third
+      const w = s < 3 ? 0 : Math.min(2, Math.floor((s - 3) * 3 + 0.2));
       if (w !== lastWay) {
         lastWay = w;
         setWay(w);
@@ -503,24 +504,28 @@ export default function SilkLandingPage() {
 
         {/* 3 · Three ways */}
         <section id="stage-ways" className="relative min-h-[260svh] px-5 md:px-10">
-          <div className="sticky top-0 flex min-h-[100svh] flex-col items-center justify-end pb-14 pt-24 text-center md:justify-center md:pb-24">
+          {/* Text and cards on the left; the 3D kurta stands on the right (above the cards on phones) */}
+          <div className="sticky top-0 flex min-h-[100svh] max-w-xl flex-col justify-end pb-14 pt-24 md:justify-center md:pb-16">
             <p className="ft-meta ft-reveal">03 · Wear it three ways</p>
-            <h2 className="ft-display ft-h2 ft-rise ft-skew mx-auto max-w-4xl"><Words text="One look. Three colourways." /></h2>
-            <span aria-hidden="true" className="ft-stitch mx-auto" />
-            <div className="ft-way-grid mt-10 grid w-full max-w-5xl gap-3 md:grid-cols-3">
+            <h2 className="ft-display ft-h2 ft-rise ft-skew max-w-xl !text-[clamp(2.4rem,5.2vw,4.6rem)]"><Words text="One look. Three colourways." /></h2>
+            <span aria-hidden="true" className="ft-stitch" />
+            <p className="ft-reveal mt-4 hidden max-w-[40ch] text-[15px] text-[#F6ECDD]/70 md:block">
+              Scroll to change it. Click to give it a twirl.
+            </p>
+            <div className="ft-way-grid mt-5 grid w-full gap-2 md:mt-7 md:gap-2.5">
               {WAYS.map((w, i) => (
-                <article key={w.tag} data-cursor={w.tag} className={`ft-way ft-glass ft-spot p-5 text-left ${way === i ? "is-on" : ""}`}>
+                <article key={w.tag} data-cursor={w.tag} className={`ft-way ft-glass ft-spot px-4 py-2.5 text-left md:px-5 md:py-3.5 ${way === i ? "is-on" : ""}`}>
                   <div className="flex items-center justify-between">
-                    <span className="ft-display text-[34px] leading-none">{w.tag}</span>
+                    <span className="ft-display text-[26px] leading-none">{w.tag}</span>
                     <span className="flex gap-1.5">
                       {[COLOURWAYS[i].a, COLOURWAYS[i].b, COLOURWAYS[i].gold].map((c) => (
                         <i key={c} className="ft-dot" style={{ background: c }} />
                       ))}
                     </span>
                   </div>
-                  <h3 className="mt-4 text-[17px] font-semibold">{w.title}</h3>
-                  <p className="mt-1 text-[14px] text-[#F6ECDD]/75">{w.body}</p>
-                  <p className="mt-3 text-[12px] uppercase tracking-[0.14em] text-[#F6ECDD]/55">{COLOURWAYS[i].name}</p>
+                  <h3 className="mt-1 text-[15px] font-semibold md:mt-2 md:text-[16px]">{w.title}</h3>
+                  <p className="mt-1 hidden text-[14px] text-[#F6ECDD]/75 md:block">{w.body}</p>
+                  <p className="mt-2 text-[11px] uppercase tracking-[0.14em] text-[#F6ECDD]/55">{COLOURWAYS[i].name}</p>
                 </article>
               ))}
             </div>

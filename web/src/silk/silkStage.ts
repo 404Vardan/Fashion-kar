@@ -5,6 +5,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { COLOURWAYS } from "./colourways";
+import { createKurta, type Kurta } from "./kurta";
 
 /**
  * The landing page's 3D stage: one long silk dupatta with a zari border.
@@ -392,6 +393,9 @@ export class SilkStage {
   private intro = 0;
   private introStart = -1;
   private flash = 0;
+  private kurta: Kurta;
+  private kurtaSpin = 0;
+  private kurtaAngle = 0;
   private hovered = -1;
   private spin = new Float32Array(18);
   private swatchPos = Array.from({ length: 18 }, () => new THREE.Vector3());
@@ -538,6 +542,10 @@ export class SilkStage {
     this.swatches.frustumCulled = false;
     this.swatches.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.scene.add(this.swatches);
+
+    // The 3D kurta for the colourways section
+    this.kurta = createKurta(this.lowPower);
+    this.scene.add(this.kurta.group);
 
     // Zari dust
     const n = this.lowPower ? 32 : 72;
@@ -748,6 +756,8 @@ export class SilkStage {
   /** A tap or click sends a ripple through the silk from where it lands. */
   ripple(x: number, y: number) {
     if (this.reducedMotion) return;
+    // A click while the kurta is on stage gives it a twirl
+    if (this.kurta.group.visible) this.kurtaSpin += 7;
     const hit = this.hitSilk(x, y);
     if (!hit) return;
     this.silk.material.uniforms.uRipple.value.set(hit.x, hit.y, this.time, 0.45);
@@ -882,6 +892,25 @@ export class SilkStage {
     u.uGlow.value = smooth(3.4, 4.0, s) * 0.9 + 0.1;
     this.applyPalette(s < 3 ? 0 : Math.min(2.999, (s - 3) * 3));
 
+    // Kurta: rises in for the colourways section, turns slowly, leans toward the cursor
+    const kIn = smooth(2.75, 3.2, s) * (1 - smooth(3.75, 4.0, s));
+    const kg = this.kurta.group;
+    kg.visible = kIn > 0.005;
+    if (kg.visible) {
+      const narrow = window.innerWidth < 768;
+      this.kurtaSpin = damp(this.kurtaSpin, 0, 1.4);
+      this.kurtaAngle += dt * (0.35 * speed + this.kurtaSpin);
+      const ease = 1 - Math.pow(1 - kIn, 3);
+      kg.position.set(narrow ? 0 : 1.8, (narrow ? 1.45 : -0.2) - (1 - ease) * 0.8, 0.9);
+      kg.scale.setScalar((narrow ? 0.42 : 0.78) * (0.85 + 0.15 * ease));
+      kg.rotation.set(
+        0.08 - this.pointerSmoothed.y * 0.12,
+        this.kurtaAngle + this.pointerSmoothed.x * 0.5,
+        Math.sin(t * 0.7) * 0.03
+      );
+      this.kurta.update({ time: t, wind: Math.abs(vel), colA: this.colA, colB: this.colB, gold: this.colG, fade: ease });
+    }
+
     // Cursor pressing into the silk
     const hit = this.hitSilk(this.pointerSmoothed.x, this.pointerSmoothed.y);
     if (hit) this.mouseLocal.copy(hit);
@@ -949,12 +978,12 @@ export class SilkStage {
 
     // Finale: gold dust gathers into the brand name, and scatters away from the cursor
     if (this.textPts) {
-      const form = smooth(3.45, 3.95, s);
+      const form = smooth(3.6, 3.98, s);
       const tm = this.textPts.material.uniforms;
-      this.textPts.visible = s > 3.1;
+      this.textPts.visible = s > 3.55;
       tm.uTime.value = t;
       tm.uForm.value = form;
-      tm.uOpacity.value = smooth(3.1, 3.5, s);
+      tm.uOpacity.value = smooth(3.55, 3.8, s);
       this.ndcToPlane(this.pointerSmoothed.x, this.pointerSmoothed.y, this.textPts.position.z, this.mouseWorld);
       (tm.uMouse.value as THREE.Vector3).copy(this.mouseWorld).sub(this.textPts.position);
     }
