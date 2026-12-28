@@ -227,6 +227,33 @@ class StylistSuggestResponse(BaseModel):
     outfits: list[StylistOutfitCard]
 
 
+class TryOnGarment(BaseModel):
+    """One garment to try on: a photo (base64, ideally the closet cutout) and/or a description."""
+
+    image_b64: str | None = Field(default=None, max_length=3_000_000)
+    description: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def needs_something(self) -> TryOnGarment:
+        if not (self.image_b64 or (self.description or "").strip()):
+            raise ValueError("Each garment needs an image or a description")
+        return self
+
+
+class TryOnRequest(BaseModel):
+    # Resized in the browser first; the whole request has to fit a 4.5 MB serverless body
+    person_image_b64: str = Field(min_length=100, max_length=3_000_000)
+    garments: list[TryOnGarment] = Field(min_length=1, max_length=3)
+    consent: bool = Field(description="The user agreed to send their photo for this one render")
+
+
+class TryOnResponse(BaseModel):
+    image_b64: str
+    mime_type: str
+    model: str
+    demo: bool = Field(description="True when no real try-on model is configured")
+
+
 class DeleteDataRequest(BaseModel):
     scope: Literal["photos", "fashion_twin", "account"] = "photos"
     item_ids: list[str] | None = None

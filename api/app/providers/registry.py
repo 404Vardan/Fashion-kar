@@ -9,7 +9,7 @@ from app.providers.adapters.embedding_candidates import (
     FashionSigLipHFEmbedder,
     JinaClipEmbedder,
 )
-from app.providers.adapters.gemini import GeminiEmbedder, GeminiVisionProvider
+from app.providers.adapters.gemini import GeminiEmbedder, GeminiTryOnProvider, GeminiVisionProvider
 from app.providers.adapters.segmentation_candidates import OpenSegmentationAdapter
 from app.providers.adapters.vlm_candidates import (
     AnthropicVLMAdapter,
@@ -85,15 +85,15 @@ def get_providers(mode: str | None = None) -> ProviderBundle:
             explainer=FakeExplainer(),
         )
     if selected == "gemini":
-        # Real garment recognition, explanations and embeddings, all on one Gemini key.
-        # Background removal and try-on stay on the fakes until their providers are chosen.
+        # Real garment recognition, explanations, embeddings and try-on, all on one Gemini key.
+        # Background removal stays on the fake (pass-through) until its provider is chosen.
         vision = GeminiVisionProvider()
         return ProviderBundle(
             detector=vision,
             extractor=vision,
             bg_remover=FakeBackgroundRemover(),
             embedder=GeminiEmbedder(),
-            tryon=FakeTryOnProvider(),
+            tryon=GeminiTryOnProvider(),
             explainer=vision,
         )
     raise ValueError(

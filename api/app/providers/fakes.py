@@ -236,12 +236,16 @@ class FakeTryOnProvider(TryOnProvider):
     trains_on_user_photos_by_default = False
 
     async def generate_tryon(
-        self, person_image: bytes, garment_images: list[bytes]
+        self,
+        person_image: bytes,
+        garment_images: list[bytes],
+        garment_descriptions: list[str] | None = None,
     ) -> ProviderResult[dict[str, Any]]:
         return ProviderResult(
             value={
                 "image_bytes": TRANSPARENT_1X1_PNG,
-                "garment_count": len(garment_images),
+                "mime_type": "image/png",
+                "garment_count": len(garment_images) + len(garment_descriptions or []),
                 "identity_preserved": True,
             },
             usage=ProviderUsage(

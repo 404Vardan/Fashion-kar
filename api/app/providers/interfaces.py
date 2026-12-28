@@ -83,9 +83,12 @@ class TryOnProvider(ABC):
 
     @abstractmethod
     async def generate_tryon(
-        self, person_image: bytes, garment_images: list[bytes]
+        self,
+        person_image: bytes,
+        garment_images: list[bytes],
+        garment_descriptions: list[str] | None = None,
     ) -> ProviderResult[dict[str, Any]]:
-        """Generate a combined try-on preview for 1-3 garments."""
+        """Generate a combined try-on preview for 1-3 garments, given as images and/or text."""
 
 
 class Explainer(ABC):

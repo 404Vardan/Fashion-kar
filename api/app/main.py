@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from dataclasses import dataclass
 import os
 from uuid import uuid4
@@ -18,6 +20,7 @@ from app.ledger import QuotaExceededError, QuotaGuard, SpendCircuitBreakerOpenEr
 from app.pipelines.deletion import InMemoryStorageClient, StorageClient, SupabaseStorageClient, run_delete_data_job
 from app.pipelines.garments import run_garment_analyze_job
 from app.pipelines.inspirations import run_inspiration_recreate_job
+from app.providers.interfaces import ProviderError
 from app.providers.registry import ProviderBundle, get_providers
 from app.schemas import (
     DeleteDataRequest,
@@ -32,6 +35,8 @@ from app.schemas import (
     OutfitScoreResponse,
     StylistSuggestRequest,
     StylistSuggestResponse,
+    TryOnRequest,
+    TryOnResponse,
 )
 from app.store import InMemoryStore, InspirationRecord
 from app.supabase_repo import SupabaseUserBridge
@@ -365,6 +370,47 @@ def create_app(
             retry_count=job.retry_count,
             created_at=job.created_at,
             updated_at=job.updated_at,
+        )
+
+    @app.post("/v1/tryon", response_model=TryOnResponse, tags=["tryon"])
+    async def try_on(
+        body: TryOnRequest,
+        auth: AuthContext = Depends(get_auth_context),
+    ) -> TryOnResponse:
+        """Render the user wearing 1-3 garments. The photo is used for this render only: it is
+        never written to storage, the database or logs."""
+        if not body.consent:
+            raise HTTPException(status_code=422, detail="Please agree to send your photo for the try-on.")
+
+        def b64(data: str) -> bytes:
+            try:
+                raw = base64.b64decode(data.split(",", 1)[-1], validate=True)
+            except (ValueError, binascii.Error) as exc:
+                raise HTTPException(status_code=422, detail="An image could not be read.") from exc
+            if not raw:
+                raise HTTPException(status_code=422, detail="An image is empty.")
+            return raw
+
+        person = b64(body.person_image_b64)
+        images = [b64(g.image_b64) for g in body.garments if g.image_b64]
+        notes = [g.description.strip() for g in body.garments if not g.image_b64 and g.description]
+
+        user_id = auth.user_id
+        remote = queue_for(auth)
+        await check_quota_or_raise(user_id, "tryon", remote)
+        req_ledger = UsageLedger(app_store, sink=remote) if remote is not None else ledger
+        try:
+            res = await app_providers.tryon.generate_tryon(person, images, notes)
+        except ProviderError as exc:
+            code = 503 if exc.code == "MISSING_API_KEY" else 422 if not exc.retryable else 502
+            raise HTTPException(status_code=code, detail=str(exc)) from exc
+        req_ledger.record(user_id, "tryon", res.usage, succeeded=True)
+        await req_ledger.flush()
+        return TryOnResponse(
+            image_b64=base64.b64encode(res.value["image_bytes"]).decode(),
+            mime_type=res.value.get("mime_type", "image/png"),
+            model=res.usage.model,
+            demo=res.usage.provider == "fake",
         )
 
     @app.post("/v1/me/delete-data", response_model=JobAcceptedResponse, tags=["privacy"])

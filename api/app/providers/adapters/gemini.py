@@ -25,13 +25,14 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
-from app.providers.adapters import estimate_token_cost
+from app.providers.adapters import estimate_image_cost, estimate_token_cost
 from app.providers.interfaces import (
     PROMPT_HYGIENE_PREAMBLE,
     AttributeExtractor,
     Embedder,
     Explainer,
     GarmentDetector,
+    TryOnProvider,
     MalformedProviderOutputError,
     ProviderError,
     ProviderResult,
@@ -372,6 +373,114 @@ class GeminiEmbedder(Embedder):
                 unit_type=unit,
                 units=1.0,
                 estimated_cost_usd=estimate_token_cost(self.model, tokens, 0),
+            ),
+        )
+
+
+DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3"
+
+TRYON_PROMPT = (
+    "Virtual try-on for a fashion app. The LAST image is the customer. Dress the customer in the "
+    "garments given before it (images and/or descriptions), replacing what they wear in those "
+    "slots and keeping everything else they wear. Keep the customer exactly the same person: face, "
+    "skin tone, hair, body shape, pose, expression, background and lighting must not change. "
+    "Keep each garment's colour, pattern, fabric, embroidery and length; drape it naturally on "
+    "their body. Photorealistic, full figure as framed in the customer's photo. No text, logos "
+    "or watermarks. Do not change the customer's body size or features."
+)
+
+
+class GeminiTryOnProvider(TryOnProvider):
+    """Virtual try-on on Gemini's image model: garments first, the customer's photo last.
+
+    Nothing is stored here: the photo goes to Gemini once and the render comes straight back.
+    Use a key from a billed Google project (paid-tier inputs are not used for training).
+    """
+
+    trains_on_user_photos_by_default = False
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        client: httpx.AsyncClient | None = None,
+        timeout_seconds: float = 120.0,
+    ) -> None:
+        self.api_key = api_key or os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", "")
+        self.model = model or os.getenv("GEMINI_IMAGE_MODEL", "") or DEFAULT_IMAGE_MODEL
+        self._client = client
+        self.timeout_seconds = timeout_seconds
+
+    async def generate_tryon(
+        self,
+        person_image: bytes,
+        garment_images: list[bytes],
+        garment_descriptions: list[str] | None = None,
+    ) -> ProviderResult[dict[str, Any]]:
+        if not self.api_key:
+            raise ProviderError("MISSING_API_KEY", "GEMINI_API_KEY is not configured", retryable=False)
+        notes = [sanitize_untrusted_text(d)[:300] for d in (garment_descriptions or []) if d.strip()]
+        if not garment_images and not notes:
+            raise ProviderError("NO_GARMENTS", "Pick at least one garment to try on", retryable=False)
+        parts: list[dict[str, Any]] = []
+        for i, img in enumerate(garment_images, 1):
+            parts.append({"text": f"Garment image {i}:"})
+            parts.append({"inline_data": {"mime_type": sniff_mime(img), "data": base64.b64encode(img).decode()}})
+        for i, note in enumerate(notes, 1):
+            parts.append({"text": f"Garment description {i}: {note}"})
+        parts.append({"text": "Customer photo (last image):"})
+        parts.append({"inline_data": {"mime_type": sniff_mime(person_image), "data": base64.b64encode(person_image).decode()}})
+        parts.append({"text": TRYON_PROMPT})
+        body = {
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        }
+
+        owns_client = self._client is None
+        client = self._client or httpx.AsyncClient(timeout=self.timeout_seconds)
+        try:
+            resp = await client.post(
+                f"{API_BASE}/models/{self.model}:generateContent",
+                headers={"x-goog-api-key": self.api_key},
+                json=body,
+            )
+        except httpx.TimeoutException as exc:
+            raise ProviderError("PROVIDER_TIMEOUT", "Try-on took too long, please retry", retryable=True) from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError("PROVIDER_HTTP_ERROR", type(exc).__name__, retryable=True) from exc
+        finally:
+            if owns_client:
+                await client.aclose()
+        if resp.status_code >= 400:
+            raise ProviderError(
+                f"GEMINI_HTTP_{resp.status_code}",
+                f"Gemini returned HTTP {resp.status_code}",
+                retryable=resp.status_code in (429, 500, 502, 503, 504),
+            )
+        data = resp.json()
+        candidate = (data.get("candidates") or [{}])[0]
+        if candidate.get("finishReason") in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "IMAGE_SAFETY"):
+            raise ProviderError("PROVIDER_REFUSED", "This photo can't be used for try-on. Try another one.", retryable=False)
+        image: dict[str, Any] | None = None
+        for p in (candidate.get("content") or {}).get("parts") or []:
+            blob = p.get("inlineData") or p.get("inline_data")
+            if blob and not p.get("thought") and blob.get("data"):
+                image = blob
+        if image is None:
+            raise MalformedProviderOutputError("Gemini returned no image")
+        return ProviderResult(
+            value={
+                "image_bytes": base64.b64decode(image["data"]),
+                "mime_type": image.get("mimeType") or image.get("mime_type") or "image/png",
+                "garment_count": len(garment_images) + len(notes),
+                "identity_preserved": True,
+            },
+            usage=ProviderUsage(
+                provider="gemini",
+                model=self.model,
+                unit_type="image",
+                units=1.0,
+                estimated_cost_usd=estimate_image_cost(self.model, 1),
             ),
         )
 
