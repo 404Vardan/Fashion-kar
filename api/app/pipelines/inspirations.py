@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from app.engines.descriptor import garment_descriptor
 from app.engines.matching import match_detected_garments
 from app.ledger import UsageLedger
 from app.providers.registry import ProviderBundle
@@ -43,7 +44,7 @@ async def run_inspiration_recreate_job(
             ledger.record(job.user_id, "inspiration_recreate", attr_res.usage, job_id=job.id, succeeded=True)
             attrs = attr_res.value
 
-        emb_res = await providers.embedder.embed(f"{det.slot}:{attrs.category}:{attrs.primary_color.name}".encode())
+        emb_res = await providers.embedder.embed(garment_descriptor(attrs).encode())
         ledger.record(job.user_id, "inspiration_recreate", emb_res.usage, job_id=job.id, succeeded=True)
 
         enriched.append(

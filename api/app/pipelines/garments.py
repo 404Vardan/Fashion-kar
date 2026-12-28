@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from app.engines.descriptor import garment_descriptor
 from app.ledger import UsageLedger
 from app.providers.registry import ProviderBundle
 from app.schemas import GarmentAttributes, WardrobeItem
@@ -63,10 +64,11 @@ async def run_garment_analyze_job(
         attr_res = await providers.extractor.extract(bg_res.value)
         ledger.record(job.user_id, "garment_analyze", attr_res.usage, job_id=job.id, succeeded=True)
 
-        emb_res = await providers.embedder.embed(bg_res.value)
-        ledger.record(job.user_id, "garment_analyze", emb_res.usage, job_id=job.id, succeeded=True)
-
         merged_attrs, field_sources = merge_attributes_preserving_user_edits(existing, attr_res.value)
+
+        # Embed the description (after the user's own edits win), the same way inspirations do
+        emb_res = await providers.embedder.embed(garment_descriptor(merged_attrs).encode())
+        ledger.record(job.user_id, "garment_analyze", emb_res.usage, job_id=job.id, succeeded=True)
 
         if supabase_bridge is not None and bearer_token:
             item = await supabase_bridge.save_analyzed_garment(

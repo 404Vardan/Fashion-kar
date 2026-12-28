@@ -29,6 +29,7 @@ from app.providers.adapters import estimate_token_cost
 from app.providers.interfaces import (
     PROMPT_HYGIENE_PREAMBLE,
     AttributeExtractor,
+    Embedder,
     Explainer,
     GarmentDetector,
     MalformedProviderOutputError,
@@ -294,6 +295,85 @@ def parse_attributes(payload: Any, slot_hint: str | None = None) -> GarmentAttri
 
 
 # ---------------------------------------------------------------- provider
+
+
+DEFAULT_EMBED_MODEL = "gemini-embedding-2"
+DEFAULT_EMBED_DIM = 768
+
+
+class GeminiEmbedder(Embedder):
+    """Garment embeddings from Gemini's embedding model.
+
+    The pipelines pass the garment's text description (app.engines.descriptor), so closet pieces
+    and inspiration pieces share one space; raw image bytes are also accepted and sent as an image.
+    Vectors are L2-normalised here whatever the model does, so cosine scores stay comparable.
+    """
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        dim: int | None = None,
+        client: httpx.AsyncClient | None = None,
+        timeout_seconds: float = 20.0,
+    ) -> None:
+        self.api_key = api_key or os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", "")
+        self.model = model or os.getenv("GEMINI_EMBED_MODEL", "") or DEFAULT_EMBED_MODEL
+        self.dim = dim or int(os.getenv("GEMINI_EMBED_DIM", "") or DEFAULT_EMBED_DIM)
+        self._client = client
+        self.timeout_seconds = timeout_seconds
+
+    async def embed(self, cutout_png: bytes) -> ProviderResult[list[float]]:
+        if not self.api_key:
+            raise ProviderError("MISSING_API_KEY", "GEMINI_API_KEY is not configured", retryable=False)
+        try:
+            part: dict[str, Any] = {"text": cutout_png.decode("utf-8")}
+            unit = "text"
+        except UnicodeDecodeError:
+            part = {"inline_data": {"mime_type": sniff_mime(cutout_png), "data": base64.b64encode(cutout_png).decode()}}
+            unit = "image"
+        body = {"content": {"parts": [part]}, "output_dimensionality": self.dim}
+
+        owns_client = self._client is None
+        client = self._client or httpx.AsyncClient(timeout=self.timeout_seconds)
+        try:
+            resp = await client.post(
+                f"{API_BASE}/models/{self.model}:embedContent",
+                headers={"x-goog-api-key": self.api_key},
+                json=body,
+            )
+        except httpx.TimeoutException as exc:
+            raise ProviderError("PROVIDER_TIMEOUT", "Gemini embedding timed out", retryable=True) from exc
+        except httpx.HTTPError as exc:
+            raise ProviderError("PROVIDER_HTTP_ERROR", type(exc).__name__, retryable=True) from exc
+        finally:
+            if owns_client:
+                await client.aclose()
+        if resp.status_code >= 400:
+            raise ProviderError(
+                f"GEMINI_HTTP_{resp.status_code}",
+                f"Gemini embedding returned HTTP {resp.status_code}",
+                retryable=resp.status_code in (429, 500, 502, 503, 504),
+            )
+        data = resp.json()
+        # v1beta answers {"embedding": {"values": [...]}}; newer envelopes use "embeddings": [...]
+        emb = data.get("embedding") or (data.get("embeddings") or [{}])[0]
+        values = emb.get("values") if isinstance(emb, dict) else None
+        if not values or not all(isinstance(v, (int, float)) for v in values):
+            raise MalformedProviderOutputError("Gemini returned no embedding values")
+        norm = sum(v * v for v in values) ** 0.5 or 1.0
+        meta = data.get("usageMetadata", {})
+        tokens = int(meta.get("promptTokenCount", 0) or meta.get("totalTokenCount", 0))
+        return ProviderResult(
+            value=[float(v) / norm for v in values],
+            usage=ProviderUsage(
+                provider="gemini",
+                model=self.model,
+                unit_type=unit,
+                units=1.0,
+                estimated_cost_usd=estimate_token_cost(self.model, tokens, 0),
+            ),
+        )
 
 
 class GeminiVisionProvider(GarmentDetector, AttributeExtractor, Explainer):

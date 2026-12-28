@@ -190,6 +190,6 @@ def test_registry_gemini_mode(monkeypatch) -> None:
     bundle = get_providers("gemini")
     assert isinstance(bundle.detector, GeminiVisionProvider)
     assert bundle.detector.model == "gemini-3.8-flash"
-    assert type(bundle.embedder).__name__ == "FakeEmbedder"
+    assert type(bundle.embedder).__name__ == "GeminiEmbedder"
     with pytest.raises(ValueError):
         get_providers("something-else")
