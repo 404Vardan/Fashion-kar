@@ -67,6 +67,10 @@
 ### Real AI (Gemini)
 
 Set `FASHION_TWIN_PROVIDER_MODE=gemini` on **both** the API and the worker, and add the key as a secret: `--set-secrets "...,GEMINI_API_KEY=ft-gemini-key:latest"`. Optional: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) and `GEMINI_THINKING_LEVEL`.
+
+That one key now powers four things: garment recognition and explanations (`GEMINI_MODEL`), closet/screenshot matching embeddings (`GEMINI_EMBED_MODEL`, default `gemini-embedding-2`, 768 dimensions via `GEMINI_EMBED_DIM`), and virtual try-on (`GEMINI_IMAGE_MODEL`, default `gemini-nano-banana-3`). Try-on runs inside the API request (`POST /v1/tryon`), so it needs the key on the **API**, not only the worker; the user's photo is never stored. Daily per-user limits, including `tryon`, live in `api/config/quotas.json`, and the `/pricing` page reads the same file.
+
+Before selling, replace every `[placeholder]` on `/privacy` and `/terms` (company name, address, contact email, grievance officer, city) with the real details.
 - The key must come from a Google Cloud project **with billing enabled**. On the free tier Google may use what we send to improve its products, which the beta consent text does not allow.
 - Gemini handles garment detection, attributes and outfit explanations. Background removal, embeddings and try-on remain simulated until their providers are chosen.
 - Before switching production over, run the real-photo evaluation: `python -m app.spikes.vision_eval --dataset <labels.json> --mode gemini --max-spend-usd 0.50 --yes`.

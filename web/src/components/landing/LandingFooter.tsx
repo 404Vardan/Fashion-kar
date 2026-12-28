@@ -75,6 +75,9 @@ export function LandingFooter() {
             <Link href="/wardrobe" className="hover:text-(--silk)">
               Wardrobe
             </Link>
+            <Link href="/pricing" className="hover:text-(--silk)">
+              Pricing
+            </Link>
             <Link href="/privacy" className="hover:text-(--silk)">
               Privacy
             </Link>
