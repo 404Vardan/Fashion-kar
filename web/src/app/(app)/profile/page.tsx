@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { Check, LogIn, LogOut, Play, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 
 const OnboardingIntroExperience = dynamic(
@@ -375,6 +376,10 @@ export default function ProfilePage() {
                 {CURRENT_CONSENT_VERSION}
               </span>
             </div>
+            <p className="text-[11px] text-zinc-500">
+              Read the <Link href="/privacy" className="underline">Privacy Policy</Link> and{" "}
+              <Link href="/terms" className="underline">Terms</Link>.
+            </p>
 
             <label className="flex min-h-[44px] items-start gap-3 text-xs text-zinc-800">
               <input
