@@ -26,8 +26,8 @@ export default function StylistPage() {
     setError(null);
     try {
       const res = await apiClient.suggestStylist({
+        // No occasion and no rain flag: the stylist reads both from the prompt ("...for a mehndi?")
         prompt: prompt.trim(),
-        occasion: "college",
         raining: false,
       });
       setResponse(res);

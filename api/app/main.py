@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.engines.compatibility import InvalidSlotCombinationError, score_outfit
-from app.engines.stylist import suggest_outfits
+from app.engines.stylist import infer_occasion, infer_raining, suggest_outfits
 from app.job_store import SupabaseJobStore
 from app.jobs import JobRunner
 from app.ledger import QuotaExceededError, QuotaGuard, SpendCircuitBreakerOpenError, UsageLedger
@@ -333,9 +333,10 @@ def create_app(
         else:
             wardrobe = app_store.list_wardrobe(user_id)
         ctx = OutfitScoreContext(
-            occasion=body.occasion or "casual",
+            # An explicit occasion wins; otherwise read it from the prompt ("...for a mehndi?")
+            occasion=body.occasion or infer_occasion(body.prompt) or "casual",
             temperature_c=body.temperature_c,
-            raining=body.raining,
+            raining=body.raining or infer_raining(body.prompt),
         )
         reply, cards, usages = await suggest_outfits(wardrobe, body.prompt, app_providers.explainer, ctx)
         req_ledger = UsageLedger(app_store, sink=remote) if remote is not None else ledger

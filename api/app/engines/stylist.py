@@ -13,6 +13,43 @@ from app.schemas import OutfitScoreContext, OutfitScoreResponse, StylistOutfitCa
 SCORE_PATTERN = re.compile(r"\b(\d{1,3})\s*/\s*100\b")
 
 
+# Words that name an occasion, checked in this order (a "wedding interview" is an interview).
+# Values are taxonomy occasion_tags.
+_OCCASION_WORDS: list[tuple[str, tuple[str, ...]]] = [
+    ("interview", ("interview",)),
+    ("wedding", ("wedding", "shaadi", "shadi", "mehndi", "mehendi", "sangeet", "haldi", "reception",
+                 "baraat", "engagement", "roka", "nikah", "vidaai")),
+    ("festive", ("diwali", "deepavali", "eid", "puja", "pooja", "navratri", "garba", "dandiya", "holi",
+                 "rakhi", "raksha bandhan", "karva chauth", "onam", "pongal", "lohri", "festival", "festive")),
+    ("workout", ("gym", "workout", "work out", "yoga", "run", "running", "jog", "hike", "trek")),
+    ("office", ("office", "work", "meeting", "presentation", "client", "conference")),
+    ("date", ("date", "dinner", "brunch", "anniversary")),
+    ("party", ("party", "club", "birthday", "cocktail", "night out", "concert", "bachelorette")),
+    ("travel", ("travel", "trip", "flight", "airport", "vacation", "holiday", "road trip", "goa")),
+    ("college", ("college", "class", "lecture", "campus", "university", "uni", "school")),
+    ("casual", ("casual", "errand", "weekend", "hangout", "hang out", "chill")),
+]
+_RAIN_WORDS = ("rain", "raining", "rainy", "monsoon", "drizzle")
+
+
+def _has_word(text: str, word: str) -> bool:
+    return re.search(rf"\b{re.escape(word)}\b", text) is not None
+
+
+def infer_occasion(prompt: str) -> str | None:
+    """The occasion a stylist prompt names ("what do I wear to a mehndi?" -> wedding), if any."""
+    text = prompt.lower()
+    for occasion, words in _OCCASION_WORDS:
+        if any(_has_word(text, w) for w in words):
+            return occasion
+    return None
+
+
+def infer_raining(prompt: str) -> bool:
+    text = prompt.lower()
+    return any(_has_word(text, w) for w in _RAIN_WORDS)
+
+
 def assert_no_contradictory_score(explanation: str, engine_score: OutfitScoreResponse) -> None:
     """WO-B.8: Fail if LLM output states a numeric score differing from the engine's."""
     for match in SCORE_PATTERN.finditer(explanation):
