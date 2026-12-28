@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Layers, MessageSquare } from "lucide-react";
+import { Camera, Layers, MessageSquare, Sparkles } from "lucide-react";
 
 const TOOLS = [
   {
@@ -15,6 +15,13 @@ const TOOLS = [
     desc: "Combine pieces from your wardrobe with transparent rule-based compatibility feedback.",
     badge: "Deterministic",
     icon: Layers,
+  },
+  {
+    href: "/create/tryon",
+    title: "Try it on",
+    desc: "Upload a photo and see yourself in up to three pieces from your closet. Your photo is never stored.",
+    badge: "New",
+    icon: Sparkles,
   },
   {
     href: "/create/stylist",

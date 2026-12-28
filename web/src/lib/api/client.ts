@@ -107,6 +107,19 @@ async function apiFetch<T>(
   }
 }
 
+export interface TryOnBody {
+  person_image_b64: string;
+  garments: { image_b64?: string; description?: string }[];
+  consent: boolean;
+}
+
+export interface TryOnResponse {
+  image_b64: string;
+  mime_type: string;
+  model: string;
+  demo: boolean;
+}
+
 export const apiClient = {
   health: () =>
     apiFetch<
@@ -144,6 +157,10 @@ export const apiClient = {
 
   getJob: (jobId: string) =>
     apiFetch<JobStatusResponse>(`/v1/jobs/${encodeURIComponent(jobId)}`),
+
+  // Image generation can take a while: allow up to 2 minutes
+  tryOn: (body: TryOnBody) =>
+    apiFetch<TryOnResponse>("/v1/tryon", { method: "POST", body: JSON.stringify(body) }, 120000),
 
   deleteData: (body: DeleteDataBody) =>
     apiFetch<JobAcceptedResponse>("/v1/me/delete-data", {
