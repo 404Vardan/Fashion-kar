@@ -10,8 +10,8 @@ export const metadata: Metadata = {
     title: "Fashion Twin — Cloth Is Data",
     description:
       "Upload an outfit screenshot. In ~30 seconds, see which pieces you already own, closest substitutes, and what is missing.",
-    images: ["/posters/og-cloth-is-data.svg"],
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
