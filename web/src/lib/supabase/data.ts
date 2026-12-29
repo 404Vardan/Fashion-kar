@@ -1,5 +1,6 @@
 "use client";
 
+import { prepareUpload, prepareUploads } from "@/lib/imagePrep";
 import { apiClient, ApiError, type GarmentAttributes, type OutfitScoreResponse } from "@/lib/api/client";
 import {
   CURRENT_CONSENT_VERSION,
@@ -385,9 +386,11 @@ async function pollJobUntilDone(
 }
 
 export async function uploadAndAnalyzeGarments(
-  files: File[],
+  rawFiles: File[],
   onProgress?: (pct: number) => void
 ): Promise<WardrobeItemView[]> {
+  // Check and shrink first, so a bad or huge photo fails here with a clear message
+  const files = await prepareUploads(rawFiles);
   const ctx = await getAuthAndProfile();
   if (ctx.mode === "unauthenticated") {
     throw new Error("Please sign in on the Profile tab before uploading garments.");
@@ -708,9 +711,10 @@ export async function saveOutfit(params: {
 }
 
 export async function uploadInspirationImage(
-  file: File,
+  rawFile: File,
   sourceHint: "pinterest" | "instagram" | "tiktok" | "other"
 ): Promise<string> {
+  const file = await prepareUpload(rawFile);
   const ctx = await getAuthAndProfile();
   if (ctx.mode !== "supabase" || !ctx.userId) {
     return file.name;
