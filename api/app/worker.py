@@ -219,6 +219,10 @@ def build_worker_from_env() -> Worker:
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from app.observability import configure_logging, init_sentry
+
+    configure_logging()
+    init_sentry()
     worker = build_worker_from_env()
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

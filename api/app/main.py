@@ -40,6 +40,7 @@ from app.schemas import (
 )
 from app.store import InMemoryStore, InspirationRecord
 from app.supabase_repo import SupabaseUserBridge
+from app.observability import install as install_observability
 from app.taxonomy import load_taxonomy
 
 
@@ -63,6 +64,8 @@ def create_app(
         description="AI & deterministic fashion engines for Fashion Twin (Fashion-kar).",
     )
 
+    install_observability(app)
+
     extra_origins = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
@@ -76,6 +79,7 @@ def create_app(
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["x-request-id"],
     )
 
     app_store = store or InMemoryStore()
