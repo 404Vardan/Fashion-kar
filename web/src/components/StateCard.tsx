@@ -48,11 +48,14 @@ export function ErrorBanner({
   isQuota = false,
   isPaused = false,
   onRetry,
+  title,
 }: {
   message: string;
   isQuota?: boolean;
   isPaused?: boolean;
   onRetry?: () => void;
+  /** Overrides the heading, e.g. for a photo we can't use (where Retry wouldn't help) */
+  title?: string;
 }) {
   return (
     <div
@@ -67,11 +70,12 @@ export function ErrorBanner({
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="flex-1">
           <p className="font-semibold">
-            {isPaused
+            {title ??
+              (isPaused
               ? "Temporarily paused — please try again later"
               : isQuota
                 ? "Daily limit reached"
-                : "Something went wrong"}
+                : "Something went wrong")}
           </p>
           <p className="mt-0.5 text-xs opacity-90">{message}</p>
         </div>

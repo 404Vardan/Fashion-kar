@@ -86,10 +86,16 @@ async function apiFetch<T>(
       let detail = `Request failed (${res.status})`;
       try {
         const body = await res.json();
-        if (body?.detail) detail = String(body.detail);
+        const d = body?.detail;
+        if (typeof d === "string") detail = d;
+        // FastAPI validation errors are a list of {loc, msg}; show the first one readably
+        else if (Array.isArray(d) && d[0]?.msg) detail = String(d[0].msg).replace(/^Value error, /, "");
+        else if (d && typeof d === "object" && typeof d.message === "string") detail = d.message;
       } catch {
         // ignore JSON parse error
       }
+      const ref = res.headers.get("x-request-id");
+      if (res.status >= 500 && ref) detail = `${detail} (ref ${ref.slice(0, 8)})`;
       throw new ApiError(res.status, detail);
     }
     return (await res.json()) as T;
