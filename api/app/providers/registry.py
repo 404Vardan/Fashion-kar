@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from app.providers.adapters.background import build_background_remover
 from app.providers.adapters.embedding_candidates import (
     FashionSigLipHFEmbedder,
     JinaClipEmbedder,
@@ -86,12 +87,12 @@ def get_providers(mode: str | None = None) -> ProviderBundle:
         )
     if selected == "gemini":
         # Real garment recognition, explanations, embeddings and try-on, all on one Gemini key.
-        # Background removal stays on the fake (pass-through) until its provider is chosen.
+        # Background removal runs locally (ONNX) where the model is installed, else passes through.
         vision = GeminiVisionProvider()
         return ProviderBundle(
             detector=vision,
             extractor=vision,
-            bg_remover=FakeBackgroundRemover(),
+            bg_remover=build_background_remover(),
             embedder=GeminiEmbedder(),
             tryon=GeminiTryOnProvider(),
             explainer=vision,
