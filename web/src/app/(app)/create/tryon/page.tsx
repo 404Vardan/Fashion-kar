@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { readItemsParam } from "@/lib/lookLinks";
 import { Camera, Check, Download, ShieldCheck, Shirt, Sparkles } from "lucide-react";
 import { API_CONFIGURED, apiClient, ApiError, type TryOnResponse } from "@/lib/api/client";
 import { ApiNotice } from "@/components/ApiNotice";
@@ -47,7 +48,10 @@ export default function TryOnPage() {
     setLoadingWardrobe(true);
     try {
       const res = await listWardrobeItems();
-      setWardrobe(res.items.filter((i) => i.status !== "failed"));
+      const usable = res.items.filter((i) => i.status !== "failed");
+      setWardrobe(usable);
+      const handed = readItemsParam().filter((id) => usable.some((i) => i.id === id));
+      if (handed.length) setSelected(handed.slice(0, MAX_GARMENTS));
     } catch (err) {
       setError({ msg: err instanceof Error ? err.message : "Could not load wardrobe.", quota: false, paused: false });
     } finally {

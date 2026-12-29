@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Check, Layers, Shirt } from "lucide-react";
+import { Box, Check, Download, Layers, LayoutGrid, Shirt, Sparkles } from "lucide-react";
+import { LookBoard, downloadLook } from "@/components/look/LookBoard";
+import { lookHref, readItemsParam } from "@/lib/lookLinks";
 import {
   API_CONFIGURED,
   apiClient,
@@ -22,6 +25,12 @@ import {
 } from "@/lib/supabase/data";
 import { SHOW_NUMERIC_SCORES, TAXONOMY } from "@/lib/taxonomy";
 
+// Three.js loads only when the 3D view is opened, never with the app shell
+const OutfitStage = dynamic(() => import("@/outfit3d/OutfitStage"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-[#efe5d8]" />,
+});
+
 export default function OutfitBuilderPage() {
   const [mode, setMode] = useState<AuthProfileContext["mode"]>("unauthenticated");
   const [wardrobe, setWardrobe] = useState<WardrobeItemView[]>([]);
@@ -31,6 +40,8 @@ export default function OutfitBuilderPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const saveButtonRef = useRef<HTMLButtonElement | null>(null);
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  const [view, setView] = useState<"flat" | "3d">("flat");
   const [error, setError] = useState<{ msg: string; quota: boolean; paused: boolean } | null>(null);
   const [score, setScore] = useState<OutfitScoreResponse | null>(null);
   const [saved, setSaved] = useState(false);
@@ -42,7 +53,11 @@ export default function OutfitBuilderPage() {
       const res = await listWardrobeItems();
       setMode(res.mode);
       setWardrobe(res.items);
-      if (res.items.length > 0) {
+      // Arriving from another screen with a look (?items=...) opens exactly that look
+      const handed = readItemsParam().filter((id) => res.items.some((i) => i.id === id));
+      if (handed.length > 0) {
+        setSelectedIds(handed);
+      } else if (res.items.length > 0) {
         // Pre-select at most one piece per slot for quick evaluation
         const picked: string[] = [];
         const seenSlots = new Set<string>();
@@ -129,6 +144,15 @@ export default function OutfitBuilderPage() {
     }
   }
 
+  // in the order they were picked, so the latest choice for a slot is what the figure wears
+  const pieces = useMemo(
+    () =>
+      selectedIds
+        .map((id) => wardrobe.find((w) => w.id === id))
+        .filter((w): w is WardrobeItemView => Boolean(w)),
+    [selectedIds, wardrobe]
+  );
+
   return (
     <div className="space-y-5">
       <header>
@@ -136,7 +160,7 @@ export default function OutfitBuilderPage() {
           Outfit Builder
         </h1>
         <p className="text-xs text-zinc-500">
-          Pick items from your wardrobe and check rule-based compatibility.
+          Lay out a look from your closet, check how it works, then try it on.
         </p>
       </header>
 
@@ -214,6 +238,59 @@ export default function OutfitBuilderPage() {
         </div>
       ) : (
         <>
+          <section aria-label="Your look" className="space-y-2.5">
+            <div role="tablist" aria-label="Look view" className="grid grid-cols-2 rounded-2xl bg-zinc-100 p-1 text-xs font-semibold">
+              {(
+                [
+                  ["flat", "Flat lay", LayoutGrid],
+                  ["3d", "3D", Box],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === id}
+                  onClick={() => setView(id)}
+                  className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl ${
+                    view === id ? "bg-white text-zinc-950 shadow-sm" : "text-zinc-500"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" /> {label}
+                </button>
+              ))}
+            </div>
+            {view === "flat" ? (
+              <div ref={boardRef}>
+                <LookBoard pieces={pieces} onPieceClick={toggleItem} />
+              </div>
+            ) : (
+              <div className="ft-lookboard relative aspect-[4/5] w-full overflow-hidden rounded-3xl">
+                <OutfitStage pieces={pieces} title={`${occasion}-look`} />
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href={lookHref("/create/tryon", pieces.slice(0, 3).map((p) => p.id))}
+                aria-disabled={pieces.length === 0}
+                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3 text-xs font-semibold text-white ${
+                  pieces.length === 0 ? "pointer-events-none opacity-40" : ""
+                }`}
+              >
+                <Sparkles className="h-4 w-4" /> Try this on me
+              </Link>
+              <button
+                type="button"
+                disabled={pieces.length === 0 || view === "3d"}
+                title={view === "3d" ? "Use the download button on the 3D view" : undefined}
+                onClick={() => boardRef.current && void downloadLook(boardRef.current.firstElementChild as HTMLElement, `${occasion}-look.png`)}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900 disabled:opacity-40"
+              >
+                <Download className="h-4 w-4" /> Save image
+              </button>
+            </div>
+          </section>
+
           <section className="fx-stagger grid grid-cols-2 gap-2.5">
             {wardrobe.map((item) => {
               const active = selectedIds.includes(item.id);
