@@ -45,6 +45,14 @@ export default function WardrobePage() {
       setMode(wardrobeRes.mode);
       setItems(wardrobeRes.items);
       setOutfits(outfitRows);
+      // "Edit details" on the garment viewer lands here with ?edit=id
+      const editId = new URLSearchParams(window.location.search).get("edit");
+      const target = editId ? wardrobeRes.items.find((i) => i.id === editId) : undefined;
+      if (target) {
+        setEditing(target);
+        setEditColorName(target.primary_color.name);
+        window.history.replaceState(null, "", "/wardrobe");
+      }
     } catch (err) {
       setError({
         msg: err instanceof Error ? err.message : "Failed to load wardrobe.",
@@ -108,11 +116,6 @@ export default function WardrobePage() {
       setUploading(false);
       setUploadProgress(null);
     }
-  }
-
-  function openEdit(item: WardrobeItemView) {
-    setEditing(item);
-    setEditColorName(item.primary_color.name);
   }
 
   async function saveEdit(target: WardrobeItemView) {
@@ -314,11 +317,10 @@ export default function WardrobePage() {
       ) : (
         <div className="fx-stagger grid grid-cols-2 gap-3">
           {filtered.map((item) => (
-            <button
+            <Link
               key={item.id}
               data-item-id={item.id}
-              type="button"
-              onClick={() => openEdit(item)}
+              href={`/wardrobe/item?id=${encodeURIComponent(item.id)}`}
               className="flex min-h-[44px] flex-col rounded-2xl border border-zinc-200 bg-white p-3 text-left hover:border-zinc-400"
             >
               <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-zinc-50">
@@ -357,7 +359,7 @@ export default function WardrobePage() {
               <p className="mt-0.5 truncate text-[11px] capitalize text-zinc-500">
                 {item.family} · {item.fit}
               </p>
-            </button>
+            </Link>
           ))}
         </div>
       )}
