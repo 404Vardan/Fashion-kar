@@ -1,5 +1,6 @@
 "use client";
 
+import { IMAGE_ACCEPT } from "@/lib/imagePrep";
 import { useEffect, useRef, useState } from "react";
 import { Check, RefreshCw, Sparkles, Upload } from "lucide-react";
 import { MatchBurst } from "@/components/fx/MatchBurst";
@@ -237,7 +238,7 @@ export default function RecreatePage() {
           </span>
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept={IMAGE_ACCEPT}
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];

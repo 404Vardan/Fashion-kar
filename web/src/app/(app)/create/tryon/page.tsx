@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IMAGE_ACCEPT, prepareUpload } from "@/lib/imagePrep";
 import Link from "next/link";
 import { readItemsParam } from "@/lib/lookLinks";
 import { Camera, Check, Download, ShieldCheck, Shirt, Sparkles } from "lucide-react";
@@ -68,7 +69,7 @@ export default function TryOnPage() {
     setError(null);
     setResult(null);
     try {
-      setPhoto(await toJpegDataUrl(file, 1024));
+      setPhoto(await toJpegDataUrl(await prepareUpload(file), 1024));
     } catch (err) {
       setError({ msg: err instanceof Error ? err.message : "Could not read that photo.", quota: false, paused: false });
     }
@@ -131,7 +132,7 @@ export default function TryOnPage() {
         <input
           ref={fileRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={IMAGE_ACCEPT}
           className="hidden"
           onChange={(e) => void pickPhoto(e.target.files?.[0])}
         />

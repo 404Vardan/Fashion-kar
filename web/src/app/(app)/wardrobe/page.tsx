@@ -1,5 +1,6 @@
 "use client";
 
+import { IMAGE_ACCEPT } from "@/lib/imagePrep";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Layers, LogIn, Plus, Shirt, Trash2, X } from "lucide-react";
@@ -183,7 +184,7 @@ export default function WardrobePage() {
           <input
             type="file"
             multiple
-            accept="image/png,image/jpeg,image/webp"
+            accept={IMAGE_ACCEPT}
             className="sr-only"
             disabled={uploading || mode === "unauthenticated"}
             onChange={(e) => {
