@@ -173,4 +173,38 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  adminOverview: (days: number) => apiFetch<AdminOverview>(`/v1/admin/overview?days=${days}`),
 };
+
+/** Operator dashboard numbers (GET /v1/admin/overview): aggregates only. */
+export interface AdminOverview {
+  generated_at: string;
+  totals: {
+    users: number;
+    consented_users: number;
+    garments: number;
+    outfits: number;
+    inspirations: number;
+    active_7d: number;
+    users_with_5_garments: number;
+  };
+  daily: {
+    day: string;
+    signups: number;
+    active_users: number;
+    garments: number;
+    outfits: number;
+    inspirations: number;
+    ai_spend_usd: number;
+  }[];
+  jobs: {
+    last_24h: Partial<Record<"queued" | "running" | "succeeded" | "failed" | "cancelled", number>>;
+    waiting: number;
+    oldest_waiting_seconds: number;
+    recent_failures: { type: string; error_code: string; at: string }[];
+  };
+  ai: { today_usd: number; month_usd: number; month_by_feature: Record<string, number>; month_failed_calls: number };
+  caps: { daily_usd: number; monthly_usd: number };
+}
+
