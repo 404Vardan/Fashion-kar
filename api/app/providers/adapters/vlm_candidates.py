@@ -182,7 +182,8 @@ class OpenAIVLMAdapter(GarmentDetector, AttributeExtractor, Explainer):
         )
 
     async def explain_outfit(
-        self, items_summary: list[str], score: OutfitScoreResponse, user_prompt: str | None = None
+        self, items_summary: list[str], score: OutfitScoreResponse, user_prompt: str | None = None,
+        language: str = "en",  # spike candidates answer in English only
     ) -> ProviderResult[str]:
         text, in_tok, out_tok = await self._call(
             [
@@ -309,7 +310,8 @@ class AnthropicVLMAdapter(GarmentDetector, AttributeExtractor, Explainer):
         )
 
     async def explain_outfit(
-        self, items_summary: list[str], score: OutfitScoreResponse, user_prompt: str | None = None
+        self, items_summary: list[str], score: OutfitScoreResponse, user_prompt: str | None = None,
+        language: str = "en",  # spike candidates answer in English only
     ) -> ProviderResult[str]:
         text, in_tok, out_tok = await self._call(
             [

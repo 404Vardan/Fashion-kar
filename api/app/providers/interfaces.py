@@ -98,5 +98,6 @@ class Explainer(ABC):
         items_summary: list[str],
         score: OutfitScoreResponse,
         user_prompt: str | None = None,
+        language: str = "en",
     ) -> ProviderResult[str]:
         """Turn a deterministic OutfitScoreResponse into a concise explanation without altering scores."""

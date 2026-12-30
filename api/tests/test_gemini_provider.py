@@ -193,3 +193,24 @@ def test_registry_gemini_mode(monkeypatch) -> None:
     assert type(bundle.embedder).__name__ == "GeminiEmbedder"
     with pytest.raises(ValueError):
         get_providers("something-else")
+
+
+async def test_explanation_follows_the_users_language() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return _reply(None, parts=[{"text": "आइवरी और बेज रंग साथ में शांत लगते हैं।"}])
+
+    from app.schemas import OutfitScoreResponse
+
+    score = OutfitScoreResponse.model_validate(
+        {"total_score": 82, "qualitative_label": "Works well", "fired_rules": ["color:analogous"],
+         "dimensions": [], "personal_adjustment": 0, "explanation": ""}
+    )
+    provider, client = _provider(handler)
+    async with client:
+        res = await provider.explain_outfit(["ivory kurta"], score, user_prompt="मेहंदी के लिए?", language="hi")
+    prompt = seen["body"]["contents"][0]["parts"][0]["text"]
+    assert "Devanagari" in prompt and "82" not in prompt
+    assert res.value.startswith("आइवरी")

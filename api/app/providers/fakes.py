@@ -267,6 +267,7 @@ class FakeExplainer(Explainer):
         items_summary: list[str],
         score: OutfitScoreResponse,
         user_prompt: str | None = None,
+        language: str = "en",
     ) -> ProviderResult[str]:
         if self.tamper_score:
             bad_score = min(100, int(round(score.total_score)) + 17) % 101
@@ -275,9 +276,10 @@ class FakeExplainer(Explainer):
             top_dim = max(score.dimensions, key=lambda d: d.score) if score.dimensions else None
             highlight = top_dim.note if top_dim else "balanced proportions and palette"
             items_str = " + ".join(items_summary)
-            text = (
-                f"{score.qualitative_label}: {items_str} pair well because of {highlight}."
-            )
+            text = {
+                "hinglish": f"{score.qualitative_label}: {items_str} saath mein acche lagte hain, kyunki {highlight}.",
+                "hi": f"{score.qualitative_label}: {items_str} साथ में अच्छे लगते हैं, क्योंकि {highlight}.",
+            }.get(language, f"{score.qualitative_label}: {items_str} pair well because of {highlight}.")
         return ProviderResult(
             value=text,
             usage=ProviderUsage(

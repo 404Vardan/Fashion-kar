@@ -580,15 +580,23 @@ class GeminiVisionProvider(GarmentDetector, AttributeExtractor, Explainer):
         )
 
     async def explain_outfit(
-        self, items_summary: list[str], score: OutfitScoreResponse, user_prompt: str | None = None
+        self,
+        items_summary: list[str],
+        score: OutfitScoreResponse,
+        user_prompt: str | None = None,
+        language: str = "en",
     ) -> ProviderResult[str]:
         ask = f" The user asked: {sanitize_untrusted_text(user_prompt, 200)}." if user_prompt else ""
+        voice = {
+            "hi": " Reply in Hindi, written in Devanagari script.",
+            "hinglish": " Reply in Hinglish: conversational Hindi in Latin letters mixed with English, the way the user wrote.",
+        }.get(language, "")
         prompt = (
             f"{PROMPT_HYGIENE_PREAMBLE}\n"
             f"In at most 2 short, friendly sentences, explain why this outfit "
             f"({', '.join(sanitize_untrusted_text(s, 60) for s in items_summary)}) got the label "
             f"'{score.qualitative_label}', based only on these rules: {', '.join(score.fired_rules)}.{ask} "
-            "Do not mention or invent any numeric score."
+            f"Do not mention or invent any numeric score.{voice}"
         )
         text, in_tok, out_tok = await self._call([{"text": prompt}], None)
         return ProviderResult(value=sanitize_untrusted_text(text, 400), usage=self._usage(in_tok, out_tok))
