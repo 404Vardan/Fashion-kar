@@ -10,7 +10,16 @@ import type { FittingRoom } from "./stage";
  * React wrapper for the 3D fitting room. Loaded with next/dynamic (ssr: false) so Three.js stays
  * out of the app shell; falls back to colour swatches where WebGL isn't available.
  */
-export default function OutfitStage({ pieces, title = "my-look" }: { pieces: OutfitPiece[]; title?: string }) {
+export default function OutfitStage({
+  pieces,
+  title = "my-look",
+  focus = false,
+}: {
+  pieces: OutfitPiece[];
+  title?: string;
+  /** frame the camera on the garments instead of the whole figure (single-piece viewer) */
+  focus?: boolean;
+}) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const roomRef = useRef<FittingRoom | null>(null);
   const [failed, setFailed] = useState(false);
@@ -25,7 +34,7 @@ export default function OutfitStage({ pieces, title = "my-look" }: { pieces: Out
       .then(({ FittingRoom }) => {
         if (cancelled || !hostRef.current) return;
         try {
-          room = new FittingRoom(hostRef.current, "ghost");
+          room = new FittingRoom(hostRef.current, "ghost", { focus });
           roomRef.current = room;
           room.setPieces(piecesRef.current);
         } catch {
@@ -38,6 +47,8 @@ export default function OutfitStage({ pieces, title = "my-look" }: { pieces: Out
       room?.dispose();
       roomRef.current = null;
     };
+    // the room is built once; focus is fixed for a given viewer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

@@ -29,6 +29,9 @@ export class FittingRoom {
   private figure = new THREE.Group();
   private mannequin: THREE.Group;
   private live = new Map<string, Live>();
+  // where "reset view" returns to; in focus mode it is fitted to the garment
+  private home = { pos: new THREE.Vector3(0.9, 1.15, 3.7), target: new THREE.Vector3(0, 0.93, 0) };
+  private focus = false;
   private raf = 0;
   private visible = true;
   private ro: ResizeObserver;
@@ -36,7 +39,8 @@ export class FittingRoom {
   private onVis = () => this.loop();
   private reduced: boolean;
 
-  constructor(private host: HTMLElement, style: FigureStyle = "ghost") {
+  constructor(private host: HTMLElement, style: FigureStyle = "ghost", opts: { focus?: boolean } = {}) {
+    this.focus = Boolean(opts.focus);
     this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -108,7 +112,7 @@ export class FittingRoom {
     this.controls.enablePan = false;
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 1.4;
+    this.controls.minDistance = this.focus ? 0.45 : 1.4;
     this.controls.maxDistance = 5;
     this.controls.minPolarAngle = 0.85;
     this.controls.maxPolarAngle = 1.75;
@@ -165,6 +169,7 @@ export class FittingRoom {
       this.live.set(k, { ...built, key: k, state: this.reduced ? "on" : "in", t: 0 });
       if (this.reduced) built.uniforms.uReveal.value = BOTTOM;
     }
+    if (this.focus) this.frameGarments();
     this.loop();
   }
 
@@ -174,9 +179,29 @@ export class FittingRoom {
     return this.renderer.domElement.toDataURL("image/png");
   }
 
+  /** Product-page framing: fit the camera to the garments on show (one piece, usually). */
+  private frameGarments() {
+    const box = new THREE.Box3();
+    for (const g of this.live.values()) if (g.state !== "out") box.expandByObject(g.group);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const vfov = THREE.MathUtils.degToRad(this.camera.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
+    // distance that fits the height and the width (the piece turns, so use its widest side)
+    const span = Math.max(size.x, size.z);
+    const dist = Math.max(size.y / 2 / Math.tan(vfov / 2), span / 2 / Math.tan(hfov / 2)) * 1.3 + span / 2;
+    const dir = new THREE.Vector3(0.22, 0.12, 1).normalize();
+    this.home = { pos: center.clone().addScaledVector(dir, Math.max(0.55, dist)), target: center };
+    this.camera.position.copy(this.home.pos);
+    this.controls.target.copy(this.home.target);
+    this.controls.maxDistance = Math.max(2.5, dist * 2.5);
+    this.controls.update();
+  }
+
   resetView() {
-    this.camera.position.set(0.9, 1.15, 3.7);
-    this.controls.target.set(0, 0.93, 0);
+    this.camera.position.copy(this.home.pos);
+    this.controls.target.copy(this.home.target);
     this.controls.autoRotate = !this.reduced;
     this.loop();
   }
@@ -191,6 +216,7 @@ export class FittingRoom {
     // keep the whole figure in frame on narrow screens
     this.camera.fov = w / h < 0.75 ? 34 : 28;
     this.camera.updateProjectionMatrix();
+    if (this.focus) this.frameGarments();
     this.renderer.render(this.scene, this.camera);
   }
 
