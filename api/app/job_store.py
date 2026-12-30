@@ -232,6 +232,14 @@ class SupabaseJobStore:
             )
         self._check(resp, "ai_usage insert")
 
+    async def admin_overview(self, days: int = 14) -> dict[str, Any]:
+        """Aggregate numbers for the operator dashboard (admin_overview SQL function)."""
+        async with self._client() as client:
+            resp = await client.post(f"{self.base}/rpc/admin_overview", headers=self._headers(), json={"p_days": days})
+        self._check(resp, "admin_overview")
+        data = resp.json()
+        return data if isinstance(data, dict) else {}
+
     async def usage_summary(self, user_id: str, feature: str) -> UsageSummary:
         async with self._client() as client:
             resp = await client.post(

@@ -6,13 +6,15 @@ import base64
 import binascii
 from dataclasses import dataclass
 import os
+from typing import Any
 from uuid import uuid4
 
 import jwt
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.engines.compatibility import InvalidSlotCombinationError, score_outfit
+from app.admin import is_admin, memory_overview
 from app.engines.stylist import infer_occasion, infer_raining, suggest_outfits
 from app.job_store import SupabaseJobStore
 from app.jobs import JobRunner
@@ -416,6 +418,28 @@ def create_app(
             model=res.usage.model,
             demo=res.usage.provider == "fake",
         )
+
+    @app.get("/v1/admin/overview", tags=["admin"])
+    async def admin_overview(
+        days: int = Query(default=14, ge=1, le=90),
+        auth: AuthContext = Depends(get_auth_context),
+    ) -> dict[str, Any]:
+        if not is_admin(auth.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account isn't an admin.")
+        remote = queue_for(auth)
+        if remote is not None:
+            try:
+                body = await remote.admin_overview(days)
+            except RuntimeError as exc:
+                raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Couldn't load the numbers.") from exc
+        else:
+            body = memory_overview(app_store, days)
+        # the D-013 spend caps the circuit breaker enforces, so the page can show headroom
+        body["caps"] = {
+            "daily_usd": quota_guard.daily_spend_limit_usd(),
+            "monthly_usd": quota_guard.monthly_spend_cap_usd(),
+        }
+        return body
 
     @app.post("/v1/me/delete-data", response_model=JobAcceptedResponse, tags=["privacy"])
     async def delete_my_data(
