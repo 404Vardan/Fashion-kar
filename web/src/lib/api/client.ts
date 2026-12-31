@@ -180,7 +180,36 @@ export const apiClient = {
     }),
 
   adminOverview: (days: number) => apiFetch<AdminOverview>(`/v1/admin/overview?days=${days}`),
+
+  billingMe: () => apiFetch<BillingStatus>("/v1/billing/me"),
+
+  billingSubscribe: () =>
+    apiFetch<{ subscription_id: string; key_id: string; price_inr: number }>("/v1/billing/subscribe", { method: "POST" }),
+  billingVerify: (body: RazorpaySubscriptionResult) =>
+    apiFetch<{ plan: "pro"; status: string }>("/v1/billing/verify", { method: "POST", body: JSON.stringify(body) }),
+  billingCancel: () =>
+    apiFetch<{ plan: "pro"; cancel_at_cycle_end: boolean; current_end: string | null }>("/v1/billing/cancel", {
+      method: "POST",
+    }),
 };
+
+export interface BillingStatus {
+  plan: "free" | "pro";
+  status: string | null;
+  current_end: string | null;
+  cancel_at_cycle_end: boolean;
+  price_inr: number;
+  /** false until Razorpay keys are set on the API */
+  available: boolean;
+  limits: Record<"garment_analyze" | "inspiration_recreate" | "stylist_suggest" | "tryon", number>;
+}
+
+/** What Razorpay Checkout returns after a successful subscription payment. */
+export interface RazorpaySubscriptionResult {
+  razorpay_payment_id: string;
+  razorpay_subscription_id: string;
+  razorpay_signature: string;
+}
 
 /** Operator dashboard numbers (GET /v1/admin/overview): aggregates only. */
 export interface AdminOverview {
@@ -212,4 +241,3 @@ export interface AdminOverview {
   ai: { today_usd: number; month_usd: number; month_by_feature: Record<string, number>; month_failed_calls: number };
   caps: { daily_usd: number; monthly_usd: number };
 }
-

@@ -22,6 +22,9 @@
 | `data_deletion_requested` | User triggers photo, Fashion Twin, or account deletion | `scope` (`photos` \| `fashion_twin` \| `account`) |
 | `tryon_completed` | A virtual try-on image comes back | `duration_ms` (int), `garment_count` (int) |
 | `look_view_changed` | User switches Outfit Builder between flat lay and 3D, or opens a closet piece in the garment viewer | `view` (`flat` \| `3d` \| `garment_3d`) |
+| `pro_checkout_opened` | User presses Go Pro | `from` (`pricing` \| `profile`) |
+| `pro_upgraded` | Payment verified and the account is on Pro | — |
+| `pro_cancelled` | User cancels Pro (it stays on until the paid month ends) | — |
 | `$pageview` | Page change (path only, query string removed) | none |
 
 Every event also carries `demo` (bool) and PostHog's own device-class fields (browser, OS, screen size, page path).

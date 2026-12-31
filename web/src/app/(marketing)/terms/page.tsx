@@ -56,8 +56,17 @@ export default function TermsPage() {
 
       <h2>6. Plans and limits</h2>
       <p>
-        Fashion Twin currently has a free plan with daily limits on AI features. A paid Pro plan is planned;
-        its price and terms will be shown before you can buy it. See <Link href="/pricing">Pricing</Link>.
+        Fashion Twin has a free plan with daily limits on AI features, and a Pro plan with higher limits for
+        ₹199 a month. See <Link href="/pricing">Pricing</Link> for the current limits.
+      </p>
+      <p>
+        Pro is paid monthly in advance through Razorpay by UPI Autopay or card, and renews automatically
+        each month until you cancel. You can cancel any time from your profile; you keep Pro until the end
+        of the month you have paid for and are not charged again. If a renewal fails, Razorpay retries it for
+        a few days; if it still fails, your account moves back to the free plan. Payments already made are not
+        refunded except where the law requires or where we fail to provide the service. We will tell you
+        before any change to the price, and it applies only from your next renewal after the notice.
+        Questions about a payment: <Ph>support email</Ph>.
       </p>
 
       <h2>7. Privacy</h2>

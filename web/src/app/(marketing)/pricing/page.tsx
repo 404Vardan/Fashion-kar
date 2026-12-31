@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { LegalPage } from "@/components/landing/LegalPage";
+import { UpgradeButton } from "@/components/billing/ProPlan";
 // The same file the API enforces, so the page can never promise more than the server allows
 import quotas from "../../../../../api/config/quotas.json";
 
 export const metadata: Metadata = {
   title: "Pricing · Fashion Twin",
-  description: "Start free. Pro, with higher limits, is coming soon.",
+  description: "Start free. Pro gives you higher daily limits for ₹199 a month.",
 };
 
 const L = quotas.daily_limits;
+const P = { ...L, ...quotas.pro_daily_limits };
+const PRICE = quotas.pro_price_inr_monthly;
 
 const FREE = [
   `Add up to ${L.garment_analyze} garments a day to your closet`,
@@ -22,10 +25,12 @@ const FREE = [
 ];
 
 const PRO = [
-  "Much higher daily limits on every AI feature",
-  "Priority processing for closet uploads",
-  "High-resolution try-on renders",
-  "Early access to new features",
+  `Add up to ${P.garment_analyze} garments a day`,
+  `${P.inspiration_recreate} screenshot recreates a day`,
+  `${P.stylist_suggest} stylist questions a day`,
+  `${P.tryon} virtual try-ons a day`,
+  "Everything in Free",
+  "Cancel any time from your profile",
 ];
 
 export default function PricingPage() {
@@ -53,11 +58,11 @@ export default function PricingPage() {
 
         <section className="relative rounded-3xl border border-(--zari)/60 bg-(--zari)/[.06] p-6">
           <span className="absolute right-5 top-5 rounded-full bg-(--zari) px-3 py-1 text-xs font-semibold text-(--sindoor-night)">
-            Coming soon
+            For regulars
           </span>
           <p className="text-sm uppercase tracking-[0.16em] text-(--thread)">Pro</p>
-          <p className="ft-display mt-2 text-5xl">Monthly</p>
-          <p className="mt-1 text-sm text-(--thread)">Price announced at launch</p>
+          <p className="ft-display mt-2 text-5xl">₹{PRICE}</p>
+          <p className="mt-1 text-sm text-(--thread)">billed monthly; cancel any time</p>
           <ul className="mt-6 space-y-3">
             {PRO.map((f) => (
               <li key={f} className="flex gap-2.5 text-[15px]">
@@ -65,12 +70,7 @@ export default function PricingPage() {
               </li>
             ))}
           </ul>
-          <span
-            aria-disabled="true"
-            className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-(--silk)/40 font-semibold text-(--silk)/70"
-          >
-            Not available yet
-          </span>
+          <UpgradeButton price={PRICE} />
         </section>
       </div>
       <div className="ft-legal mt-6">
