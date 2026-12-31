@@ -71,6 +71,10 @@ Set `FASHION_TWIN_PROVIDER_MODE=gemini` on **both** the API and the worker, and 
 
 That one key now powers four things: garment recognition and explanations (`GEMINI_MODEL`), closet/screenshot matching embeddings (`GEMINI_EMBED_MODEL`, default `gemini-embedding-2`, 768 dimensions via `GEMINI_EMBED_DIM`), and virtual try-on (`GEMINI_IMAGE_MODEL`, default `gemini-nano-banana-3`). Try-on runs inside the API request (`POST /v1/tryon`), so it needs the key on the **API**, not only the worker; the user's photo is never stored. Daily per-user limits, including `tryon`, live in `api/config/quotas.json`, and the `/pricing` page reads the same file.
 
+**Production checks built in:** every API response carries an `X-Request-ID`, and 5xx errors show its first 8 characters to the user as `(ref …)`, so a screenshot can be matched to the log line. Logs are one-line JSON on Cloud Run and Vercel. Set the `SENTRY_DSN` secret on the API and worker to get crash reports (no photos, tokens or emails are sent). Photos are checked and shrunk in the browser before upload (JPG, PNG, WebP or iPhone HEIC, up to 10 at a time).
+
+Recreate results link every missing piece to store searches (Myntra, Ajio, Amazon.in, Google Shopping; `web/src/lib/shop.ts`). Set `NEXT_PUBLIC_AMAZON_AFFILIATE_TAG` on the web project to earn Amazon Associates commission on those clicks.
+
 Before selling, replace every `[placeholder]` on `/privacy` and `/terms` (company name, address, contact email, grievance officer, city) with the real details.
 - The key must come from a Google Cloud project **with billing enabled**. On the free tier Google may use what we send to improve its products, which the beta consent text does not allow.
 - Gemini handles garment detection, attributes and outfit explanations. Background removal, embeddings and try-on remain simulated until their providers are chosen.
@@ -91,10 +95,12 @@ Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in
      --no-allow-unauthenticated \
      --min-instances 1 --max-instances 3 \
      --no-cpu-throttling \
+     --memory 2Gi --cpu 2 \
      --set-env-vars "^@^FASHION_TWIN_PROVIDER_MODE=fake@FASHION_TWIN_MONTHLY_SPEND_CAP_USD=10.00@NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co@NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>" \
      --set-secrets "SUPABASE_SECRET_KEY=ft-supabase-secret:latest,SUPABASE_JWT_SECRET=ft-supabase-jwt:latest,SENTRY_DSN=ft-sentry-dsn:latest"
    ```
    - `--no-cpu-throttling` keeps CPU on between requests; without it Cloud Run pauses the polling loop.
+   - `--memory 2Gi --cpu 2`: the worker cuts the background out of every closet photo with a local model (ISNet via ONNX Runtime, about 1.5 s a photo on 2 CPUs, no per-image cost). The image bakes the model in. Set `FASHION_TWIN_BG_REMOVER=passthrough` to switch it off.
    - The worker answers `200 ok` on `$PORT`, which is all Cloud Run's startup check needs.
    - Several workers are safe: `claim_jobs` uses `FOR UPDATE SKIP LOCKED`, so each job runs once.
 3. **How it stays inside each user's data:** for every job the worker signs a 5-minute token for that job's owner with `SUPABASE_JWT_SECRET` and does all wardrobe, storage and match work with it, under the same row-level security as the app. The secret key is used only for `jobs` and `ai_usage`. This needs the project's legacy JWT secret to still be accepted (Supabase → Project Settings → JWT Keys); if the project moves to asymmetric signing keys only, the worker needs a different way to act as a user.
