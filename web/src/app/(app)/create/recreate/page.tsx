@@ -1,8 +1,11 @@
 "use client";
 
-import { IMAGE_ACCEPT } from "@/lib/imagePrep";
+import { UploadRejected, IMAGE_ACCEPT } from "@/lib/imagePrep";
 import { useEffect, useRef, useState } from "react";
-import { Check, RefreshCw, Sparkles, Upload } from "lucide-react";
+import Link from "next/link";
+import { Check, Layers, RefreshCw, ShoppingBag, Sparkles, Upload } from "lucide-react";
+import { lookHref } from "@/lib/lookLinks";
+import { shopLinks } from "@/lib/shop";
 import { MatchBurst } from "@/components/fx/MatchBurst";
 import { celebrate } from "@/lib/fx";
 import { recordLook } from "@/lib/looks";
@@ -37,7 +40,7 @@ export default function RecreatePage() {
   const [progress, setProgress] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [savingOption, setSavingOption] = useState(false);
-  const [error, setError] = useState<{ msg: string; quota: boolean; paused: boolean } | null>(null);
+  const [error, setError] = useState<{ msg: string; quota: boolean; paused: boolean; rejected?: boolean } | null>(null);
   const [result, setResult] = useState<InspirationResultResponse | null>(null);
   const [activeOption, setActiveOption] = useState<"A" | "B" | "C">("A");
   const [savedOption, setSavedOption] = useState<string | null>(null);
@@ -137,6 +140,8 @@ export default function RecreatePage() {
           quota: err.status === 429,
           paused: err.status === 503,
         });
+      } else if (err instanceof UploadRejected) {
+        setError({ msg: err.message, quota: false, paused: false, rejected: true });
       } else {
         setError({
           msg: err instanceof Error ? err.message : "Unexpected error running recreate.",
@@ -294,7 +299,8 @@ export default function RecreatePage() {
           message={error.msg}
           isQuota={error.quota}
           isPaused={error.paused}
-          onRetry={() => runRecreate(selectedName)}
+          title={error.rejected ? "This photo can’t be used" : undefined}
+          onRetry={error.rejected ? undefined : () => runRecreate(selectedName)}
         />
       )}
 
@@ -420,21 +426,46 @@ export default function RecreatePage() {
                 {currentOpt.missing_pieces && currentOpt.missing_pieces.length > 0 && (
                   <ul className="space-y-2">
                     {currentOpt.missing_pieces.map((mp, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-center justify-between rounded-xl bg-zinc-50 px-3 py-2 text-xs"
-                      >
-                        <span className="capitalize text-zinc-800">
-                          {mp.description}
-                        </span>
-                        <span className="text-[11px] font-medium text-zinc-500 capitalize">
-                          {mp.slot}
-                        </span>
+                      <li key={idx} className="rounded-xl bg-zinc-50 px-3 py-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="capitalize text-zinc-800">{mp.description}</span>
+                          <span className="text-[11px] font-medium capitalize text-zinc-500">{mp.slot}</span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <ShoppingBag className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+                          {shopLinks(mp).map((l) => (
+                            <a
+                              key={l.store}
+                              href={l.href}
+                              target="_blank"
+                              rel="noopener noreferrer sponsored"
+                              className="rounded-full border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-800 hover:border-zinc-950"
+                            >
+                              {l.store}
+                            </a>
+                          ))}
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
 
+                {(currentOpt.items ?? []).some((i) => i.wardrobe_item_id) && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href={lookHref("/create/outfit", (currentOpt.items ?? []).map((i) => i.wardrobe_item_id))}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900"
+                    >
+                      <Layers className="h-4 w-4" /> Open in builder
+                    </Link>
+                    <Link
+                      href={lookHref("/create/tryon", (currentOpt.items ?? []).map((i) => i.wardrobe_item_id).slice(0, 3))}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900"
+                    >
+                      <Sparkles className="h-4 w-4" /> Try it on
+                    </Link>
+                  </div>
+                )}
                 <div className="flex gap-2 pt-1">
                   <button
                     ref={saveButtonRef}
