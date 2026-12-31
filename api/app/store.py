@@ -65,6 +65,9 @@ class InMemoryStore:
 
     def __init__(self) -> None:
         self.wardrobe: dict[str, WardrobeItem] = {}
+        # Pro subscriptions (demo/local only; Supabase keeps public.subscriptions)
+        self.subscriptions: dict[str, dict[str, Any]] = {}
+        self.billing_events: set[str] = set()
         self.embeddings: dict[str, list[float]] = {}
         self.images: dict[str, bytes] = {}
         self.inspirations: dict[str, InspirationRecord] = {}

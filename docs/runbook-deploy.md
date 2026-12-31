@@ -37,10 +37,23 @@
 
 1. Import the repo with **Root Directory** = `./` (not `web`); Vercel reads `vercel.json` and builds both services.
 2. Leave `NEXT_PUBLIC_API_BASE_URL` **unset**: on Vercel the browser calls the API on the same domain at `/api` (`web/src/lib/api/client.ts`), so no CORS setup is needed.
-3. Environment variables are shared by both services. Add the web ones above plus the API's: `FASHION_TWIN_PROVIDER_MODE`, `FASHION_TWIN_MONTHLY_SPEND_CAP_USD`, and as **Sensitive** variables `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET` and (for real AI) `GEMINI_API_KEY`. Never give a secret a `NEXT_PUBLIC_` name. Set `ADMIN_USER_IDS` to the comma-separated Supabase user UUIDs (Authentication › Users) allowed to open the operator dashboard at `/admin`; with it unset, nobody can.
+3. Environment variables are shared by both services. Add the web ones above plus the API's: `FASHION_TWIN_PROVIDER_MODE`, `FASHION_TWIN_MONTHLY_SPEND_CAP_USD`, and as **Sensitive** variables `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET` and (for real AI) `GEMINI_API_KEY`. Never give a secret a `NEXT_PUBLIC_` name. Set `ADMIN_USER_IDS` to the comma-separated Supabase user UUIDs (Authentication › Users) allowed to open the operator dashboard at `/admin`; with it unset, nobody can. For Pro payments see section 2b.
 4. The worker still runs on Cloud Run (section 4); Vercel functions can't run its polling loop. Until it is deployed, signed-in users' AI jobs stay queued.
 5. Demo jobs (no Supabase keys) live in one function instance's memory, so a later request can land on an instance that has never seen the job. Treat the Vercel API as a preview until Supabase keys and the worker are set up.
 6. `taxonomy/taxonomy.json` is outside `api/`, so the API also ships a copy at `api/taxonomy/taxonomy.json` and falls back to it. After editing the taxonomy, run `cp taxonomy/taxonomy.json api/taxonomy/taxonomy.json`; `tests/test_taxonomy_copy.py` fails if they differ.
+
+### 2b. Pro payments (Razorpay)
+
+Pro is ₹199 a month (`pro_price_inr_monthly` and `pro_daily_limits` in `api/config/quotas.json`). Until the four Razorpay variables are set, the pricing page shows "Coming soon" and everyone is on Free.
+
+1. Create a Razorpay account and finish KYC. Start in **Test mode**; switch to Live keys only after a full test.
+2. **Subscriptions › Plans › Create plan**: monthly, every 1 month, ₹199. Copy the plan id (`plan_…`).
+3. **Account & Settings › API keys**: generate a key pair.
+4. **Account & Settings › Webhooks › Add**: URL `https://<your-domain>/api/v1/billing/webhook` (on Cloud Run: `<api-url>/v1/billing/webhook`). Choose a secret and tick `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled`, `subscription.completed`, `subscription.paused`, `subscription.resumed`.
+5. Set on the API: `RAZORPAY_KEY_ID` and `RAZORPAY_PLAN_ID`, and as **Sensitive** variables `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. None of them get a `NEXT_PUBLIC_` name; the browser receives the key id from the API when someone presses Upgrade.
+6. Test: on `/pricing` press **Go Pro**, pay with a Razorpay test card or UPI id, and check Profile shows Pro with a renewal date. Then **Cancel Pro** and check it says Pro stays on until that date.
+
+The global monthly AI spend cap (`FASHION_TWIN_MONTHLY_SPEND_CAP_USD`) applies to Pro users too, so raise it as subscribers grow.
 
 ---
 
@@ -85,7 +98,8 @@ Before selling, replace every `[placeholder]` on `/privacy` and `/terms` (compan
 Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in `public.jobs` and run by the worker (`python -m app.worker`). Demo users and local dev without Supabase keys still run jobs inside the API.
 
 1. Apply the queue migration first: `supabase/migrations/20261223000005_job_queue_worker.sql` (adds `claim_jobs`, `ai_usage_summary` and `jobs.locked_by`).
-   Then `supabase/migrations/20261229000006_admin_overview.sql`, which adds the `admin_overview` function behind the operator dashboard.
+   Then `supabase/migrations/20261229000006_admin_overview.sql`, which adds the `admin_overview` function behind the operator dashboard,
+   and `supabase/migrations/20261229000007_pro_subscriptions.sql`, which adds `subscriptions` and `billing_events` for Pro.
 2. Deploy the **same image** as a second service with the worker command:
    ```bash
    gcloud run deploy fashion-twin-worker \

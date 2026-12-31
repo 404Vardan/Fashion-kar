@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+import httpx
+
 from app.providers.interfaces import ProviderUsage
 from app.store import InMemoryStore, UsageRecord
 from app.taxonomy import load_quotas_config
@@ -40,8 +42,11 @@ class QuotaGuard:
     def __init__(self, store: InMemoryStore) -> None:
         self.store = store
 
-    def get_limit(self, feature: str) -> int:
-        limits: dict[str, int] = load_quotas_config()["daily_limits"]
+    def get_limit(self, feature: str, pro: bool = False) -> int:
+        cfg = load_quotas_config()
+        limits: dict[str, int] = cfg["daily_limits"]
+        if pro:
+            limits = {**limits, **cfg.get("pro_daily_limits", {})}
         return int(limits.get(feature, 20))
 
     def monthly_spend_cap_usd(self) -> float:
@@ -91,13 +96,14 @@ class QuotaGuard:
                     succeeded_job_ids.add(r.job_id)
         return direct_calls + len(succeeded_job_ids)
 
-    def assert_within_quota(self, user_id: str, feature: str) -> None:
+    def assert_within_quota(self, user_id: str, feature: str, pro: bool = False) -> None:
         """In-memory check (local dev, CI, demo users)."""
         self._evaluate(
             feature,
             monthly_spent=self.global_spend_this_month_usd(),
             product_spent_today=self.product_spend_today_usd(),
             used_today=lambda: self.used_today(user_id, feature),
+            pro=pro,
         )
 
     async def check(
@@ -106,14 +112,23 @@ class QuotaGuard:
         """Same rules as assert_within_quota; with a Supabase store the totals come from
         public.ai_usage, so they hold across every API and worker instance."""
         if remote is None:
-            self.assert_within_quota(user_id, feature)
+            from app.billing import MemoryBilling
+
+            pro = feature != "spike" and await MemoryBilling(self.store).is_pro(user_id)
+            self.assert_within_quota(user_id, feature, pro=pro)
             return
+        try:
+            pro = feature != "spike" and await remote.is_pro(user_id)
+        except (RuntimeError, httpx.HTTPError):
+            # a billing lookup problem must not block AI features: fall back to Free limits
+            pro = False
         summary = await remote.usage_summary(user_id, feature)
         self._evaluate(
             feature,
             monthly_spent=summary.month_spend_usd,
             product_spent_today=summary.product_today_spend_usd,
             used_today=lambda: summary.user_used_today,
+            pro=pro,
         )
 
     def _evaluate(
@@ -122,6 +137,7 @@ class QuotaGuard:
         monthly_spent: float,
         product_spent_today: float,
         used_today,
+        pro: bool = False,
     ) -> None:
         monthly_cap = self.monthly_spend_cap_usd()
         if monthly_cap <= 0 or monthly_spent >= monthly_cap:
@@ -134,7 +150,7 @@ class QuotaGuard:
         if feature == "spike":
             return
 
-        limit = self.get_limit(feature)
+        limit = self.get_limit(feature, pro=pro)
         used = used_today()
         if used >= limit:
             raise QuotaExceededError(feature=feature, used=used, limit=limit)

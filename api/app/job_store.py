@@ -232,6 +232,55 @@ class SupabaseJobStore:
             )
         self._check(resp, "ai_usage insert")
 
+    # --- Pro subscriptions (public.subscriptions; written only with the secret key) ---
+
+    async def subscriptions_for(self, user_id: str) -> list[dict[str, Any]]:
+        async with self._client() as client:
+            resp = await client.get(
+                f"{self.base}/subscriptions?user_id=eq.{quote(user_id, safe='')}&select=*",
+                headers=self._headers(),
+            )
+        self._check(resp, "subscriptions_for")
+        rows = resp.json()
+        return rows if isinstance(rows, list) else []
+
+    async def subscription(self, subscription_id: str) -> dict[str, Any] | None:
+        async with self._client() as client:
+            resp = await client.get(
+                f"{self.base}/subscriptions?razorpay_subscription_id=eq.{quote(subscription_id, safe='')}&select=*&limit=1",
+                headers=self._headers(),
+            )
+        self._check(resp, "subscription")
+        rows = resp.json()
+        return rows[0] if isinstance(rows, list) and rows else None
+
+    async def upsert_subscription(self, row: dict[str, Any]) -> None:
+        async with self._client() as client:
+            resp = await client.post(
+                f"{self.base}/subscriptions?on_conflict=razorpay_subscription_id",
+                headers=self._headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+                json=row,
+            )
+        self._check(resp, "upsert_subscription")
+
+    async def first_time_event(self, event_id: str) -> bool:
+        """Records a webhook event id; False when Razorpay is re-delivering one we handled."""
+        async with self._client() as client:
+            resp = await client.post(
+                f"{self.base}/billing_events?on_conflict=event_id",
+                headers=self._headers({"Prefer": "resolution=ignore-duplicates,return=representation"}),
+                json={"event_id": event_id},
+            )
+        self._check(resp, "first_time_event")
+        rows = resp.json()
+        return bool(rows)
+
+    async def is_pro(self, user_id: str) -> bool:
+        from app.billing import best_row, is_pro_row
+
+        row = best_row(await self.subscriptions_for(user_id))
+        return bool(row and is_pro_row(row))
+
     async def admin_overview(self, days: int = 14) -> dict[str, Any]:
         """Aggregate numbers for the operator dashboard (admin_overview SQL function)."""
         async with self._client() as client:

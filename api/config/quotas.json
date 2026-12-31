@@ -7,5 +7,12 @@
     "tryon": 10
   },
   "default_monthly_spend_cap_usd": 10.0,
-  "daily_circuit_breaker_multiplier": 1.5
+  "daily_circuit_breaker_multiplier": 1.5,
+  "pro_daily_limits": {
+    "garment_analyze": 200,
+    "inspiration_recreate": 100,
+    "stylist_suggest": 150,
+    "tryon": 40
+  },
+  "pro_price_inr_monthly": 199
 }

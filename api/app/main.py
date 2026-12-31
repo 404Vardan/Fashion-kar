@@ -3,18 +3,33 @@
 from __future__ import annotations
 
 import base64
+import json
 import binascii
 from dataclasses import dataclass
 import os
-from typing import Any
 from uuid import uuid4
+from typing import Any
 
+import httpx
 import jwt
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
+from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.engines.compatibility import InvalidSlotCombinationError, score_outfit
 from app.admin import is_admin, memory_overview
+from app.billing import (
+    PRO_PRICE_INR,
+    BillingConfig,
+    BillingError,
+    MemoryBilling,
+    RazorpayClient,
+    best_row,
+    checkout_signature_ok,
+    is_pro_row,
+    row_from_entity,
+    webhook_signature_ok,
+)
 from app.engines.stylist import infer_occasion, infer_raining, suggest_outfits
 from app.job_store import SupabaseJobStore
 from app.jobs import JobRunner
@@ -53,12 +68,21 @@ class AuthContext:
     is_supabase_user: bool = False
 
 
+class VerifyBody(BaseModel):
+    """What Razorpay Checkout hands back after a successful subscription payment."""
+
+    razorpay_payment_id: str = Field(min_length=1, max_length=64)
+    razorpay_subscription_id: str = Field(min_length=1, max_length=64)
+    razorpay_signature: str = Field(min_length=1, max_length=128)
+
+
 def create_app(
     store: InMemoryStore | None = None,
     providers: ProviderBundle | None = None,
     storage_client: StorageClient | None = None,
     supabase_bridge: SupabaseUserBridge | None = None,
     job_queue: SupabaseJobStore | None = None,
+    razorpay_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Fashion Twin API",
@@ -418,6 +442,132 @@ def create_app(
             model=res.usage.model,
             demo=res.usage.provider == "fake",
         )
+
+    # --- Pro billing (Razorpay) ---
+
+    def billing_for(auth: AuthContext) -> SupabaseJobStore | MemoryBilling:
+        return queue_for(auth) or MemoryBilling(app_store)
+
+    def billing_config() -> BillingConfig:
+        cfg = BillingConfig.from_env()
+        if cfg is None:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Payments aren't set up yet.")
+        return cfg
+
+    def require_account(auth: AuthContext) -> None:
+        # with Supabase on, paying needs a real account (a demo session has nowhere to keep Pro)
+        if queue is not None and not auth.is_supabase_user:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in to upgrade to Pro.")
+
+    @app.get("/v1/billing/me", tags=["billing"])
+    async def billing_me(auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+        store = billing_for(auth)
+        try:
+            row = best_row(await store.subscriptions_for(auth.user_id))
+        except RuntimeError:
+            row = None
+        pro = bool(row and is_pro_row(row))
+        cfg = BillingConfig.from_env()
+        return {
+            "plan": "pro" if pro else "free",
+            "status": row.get("status") if row else None,
+            "current_end": row.get("current_end") if row else None,
+            "cancel_at_cycle_end": bool(row and row.get("cancel_at_cycle_end")),
+            "price_inr": PRO_PRICE_INR,
+            "available": cfg is not None,
+            "limits": {
+                f: quota_guard.get_limit(f, pro=pro)
+                for f in ("garment_analyze", "inspiration_recreate", "stylist_suggest", "tryon")
+            },
+        }
+
+    @app.post("/v1/billing/subscribe", tags=["billing"])
+    async def billing_subscribe(auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+        cfg = billing_config()
+        require_account(auth)
+        store = billing_for(auth)
+        if await store.is_pro(auth.user_id):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You're already on Pro.")
+        try:
+            entity = await RazorpayClient(cfg, razorpay_transport).create_subscription(auth.user_id)
+        except (BillingError, httpx.HTTPError) as exc:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Couldn't start the payment. Please try again.") from exc
+        await store.upsert_subscription(row_from_entity(entity, auth.user_id))
+        # everything Checkout needs; the key id is public by design, the secret never leaves here
+        return {"subscription_id": entity["id"], "key_id": cfg.key_id, "price_inr": PRO_PRICE_INR}
+
+    @app.post("/v1/billing/verify", tags=["billing"])
+    async def billing_verify(
+        body: VerifyBody, auth: AuthContext = Depends(get_auth_context)
+    ) -> dict[str, Any]:
+        cfg = billing_config()
+        require_account(auth)
+        if not checkout_signature_ok(
+            body.razorpay_payment_id, body.razorpay_subscription_id, body.razorpay_signature, cfg.key_secret
+        ):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="We couldn't confirm that payment.")
+        store = billing_for(auth)
+        row = await store.subscription(body.razorpay_subscription_id)
+        if row is None or row.get("user_id") != auth.user_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="We couldn't find that subscription.")
+        try:
+            entity = await RazorpayClient(cfg, razorpay_transport).fetch_subscription(body.razorpay_subscription_id)
+            new_row = row_from_entity(entity, auth.user_id)
+            if new_row["status"] == "created":
+                new_row["status"] = "authenticated"  # the signed payment proves the mandate went through
+        except (BillingError, httpx.HTTPError):
+            # the signature already proves the payment; the webhook fills in the dates shortly
+            new_row = {**row, "status": "authenticated"}
+        await store.upsert_subscription(new_row)
+        return {"plan": "pro", "status": new_row["status"]}
+
+    @app.post("/v1/billing/cancel", tags=["billing"])
+    async def billing_cancel(auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+        cfg = billing_config()
+        store = billing_for(auth)
+        row = best_row(await store.subscriptions_for(auth.user_id))
+        if row is None or not is_pro_row(row):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You don't have an active Pro plan.")
+        if row.get("cancel_at_cycle_end"):
+            return {"plan": "pro", "cancel_at_cycle_end": True, "current_end": row.get("current_end")}
+        try:
+            entity = await RazorpayClient(cfg, razorpay_transport).cancel_at_cycle_end(row["razorpay_subscription_id"])
+        except (BillingError, httpx.HTTPError) as exc:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Couldn't cancel right now. Please try again.") from exc
+        new_row = {**row_from_entity(entity, auth.user_id), "cancel_at_cycle_end": True}
+        await store.upsert_subscription(new_row)
+        return {"plan": "pro", "cancel_at_cycle_end": True, "current_end": new_row.get("current_end")}
+
+    @app.post("/v1/billing/webhook", tags=["billing"], include_in_schema=False)
+    async def billing_webhook(
+        request: Request,
+        x_razorpay_signature: str | None = Header(default=None),
+        x_razorpay_event_id: str | None = Header(default=None),
+    ) -> dict[str, bool]:
+        cfg = BillingConfig.from_env()
+        raw = await request.body()
+        if cfg is None or not webhook_signature_ok(raw, x_razorpay_signature or "", cfg.webhook_secret):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid signature.")
+        try:
+            event = json.loads(raw)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid body.") from exc
+        store: SupabaseJobStore | MemoryBilling = queue or MemoryBilling(app_store)
+        if x_razorpay_event_id and not await store.first_time_event(x_razorpay_event_id):
+            return {"ok": True}  # Razorpay re-delivered an event we already applied
+        name = str(event.get("event") or "")
+        entity = (((event.get("payload") or {}).get("subscription") or {}).get("entity")) or {}
+        if not name.startswith("subscription.") or not entity.get("id"):
+            return {"ok": True}  # payment.* and other events need no action
+        if entity.get("plan_id") and entity["plan_id"] != cfg.plan_id:
+            return {"ok": True}  # some other product on the same Razorpay account
+        known = await store.subscription(str(entity["id"]))
+        user_id = (known or {}).get("user_id") or str((entity.get("notes") or {}).get("user_id") or "")
+        if not user_id:
+            return {"ok": True}
+        new_row = row_from_entity(entity, user_id)
+        await store.upsert_subscription(new_row)
+        return {"ok": True}
 
     @app.get("/v1/admin/overview", tags=["admin"])
     async def admin_overview(
