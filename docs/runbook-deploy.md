@@ -25,7 +25,8 @@
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>`
    - `NEXT_PUBLIC_API_BASE_URL=https://<cloud-run-api-url>`
    - `NEXT_PUBLIC_SHOW_NUMERIC_SCORES=false` *(keep `false` until 200-outfit calibration gate passes)*
-   - `NEXT_PUBLIC_SITE_URL=https://<your-vercel-domain>`
+   - `NEXT_PUBLIC_SITE_URL=https://<your-vercel-domain>` (used by the sitemap, robots.txt and the share card; set it before launch)
+   - Optional `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for an EU project): turns on the privacy-limited usage events listed in `docs/events.md`. Leave unset to send nothing.
    - `NEXT_PUBLIC_SENTRY_DSN=<optional>`
    - `NEXT_PUBLIC_POSTHOG_KEY=<optional>` *(strictly allowlisted events per `docs/events.md`, no photos/PII)*
 4. Add the Vercel production domain to **Supabase → Authentication → URL Configuration → Redirect URLs** (`https://<your-vercel-domain>/auth/callback` and `/profile`).

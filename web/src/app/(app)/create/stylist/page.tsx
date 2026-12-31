@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { track, promptLengthBucket } from "@/lib/analytics";
 import { Bookmark, Check, Layers, Send, Sparkles } from "lucide-react";
 import { LookBoard } from "@/components/look/LookBoard";
 import { lookHref } from "@/lib/lookLinks";
@@ -62,6 +63,10 @@ export default function StylistPage() {
         raining: false,
       });
       setResponse(res);
+      track("stylist_prompt_sent", {
+        prompt_length_bucket: promptLengthBucket(prompt),
+        returned_outfits: res.outfits.length,
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         setError({

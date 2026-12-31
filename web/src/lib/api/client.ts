@@ -96,6 +96,11 @@ async function apiFetch<T>(
       }
       const ref = res.headers.get("x-request-id");
       if (res.status >= 500 && ref) detail = `${detail} (ref ${ref.slice(0, 8)})`;
+      if (res.status === 429) {
+        // which feature hit its daily cap: the first path part after /v1 (e.g. "tryon")
+        const feature = path.replace(/^\/v1\//, "").split(/[/?]/)[0] || "unknown";
+        void import("@/lib/analytics").then(({ track }) => track("quota_limit_reached", { feature }));
+      }
       throw new ApiError(res.status, detail);
     }
     return (await res.json()) as T;

@@ -20,3 +20,16 @@
 | `stylist_prompt_sent` | User sends a stylist chat request | `prompt_length_bucket` (`short` \| `medium` \| `long`), `returned_outfits` (int) |
 | `quota_limit_reached` | Server blocks an AI call due to daily cap (`A-11`) | `feature` (string) |
 | `data_deletion_requested` | User triggers photo, Fashion Twin, or account deletion | `scope` (`photos` \| `fashion_twin` \| `account`) |
+| `tryon_completed` | A virtual try-on image comes back | `duration_ms` (int), `garment_count` (int) |
+| `look_view_changed` | User switches Outfit Builder between flat lay and 3D, or opens a closet piece in the garment viewer | `view` (`flat` \| `3d` \| `garment_3d`) |
+| `$pageview` | Page change (path only, query string removed) | none |
+
+Every event also carries `demo` (bool) and PostHog's own device-class fields (browser, OS, screen size, page path).
+
+## How it is enforced (`web/src/lib/analytics.ts`)
+
+- Off unless `NEXT_PUBLIC_POSTHOG_KEY` is set (`NEXT_PUBLIC_POSTHOG_HOST` defaults to `https://us.i.posthog.com`; use `https://eu.i.posthog.com` for an EU project). posthog-js loads on first use, not with the app shell.
+- Off when the browser sends Global Privacy Control or Do Not Track, or the user switches "Share anonymous usage" off in Profile.
+- No autocapture, session recording, heatmaps, surveys, campaign or referrer capture; sessionStorage persistence (an anonymous id for the open tab only; no cookies, nothing that outlives the tab).
+- `before_send` drops any event not in this table and any property not listed for it, and strips query strings from URLs.
+- Users are identified by their Supabase UUID only.

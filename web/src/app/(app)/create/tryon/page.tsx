@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IMAGE_ACCEPT, prepareUpload } from "@/lib/imagePrep";
 import Link from "next/link";
+import { track } from "@/lib/analytics";
 import { readItemsParam } from "@/lib/lookLinks";
 import { Camera, Check, Download, ShieldCheck, Shirt, Sparkles } from "lucide-react";
 import { API_CONFIGURED, apiClient, ApiError, type TryOnResponse } from "@/lib/api/client";
@@ -103,7 +104,9 @@ export default function TryOnPage() {
     try {
       const items = wardrobe.filter((i) => selected.includes(i.id));
       const garments = await Promise.all(items.map(garmentPayload));
+      const t0 = Date.now();
       setResult(await apiClient.tryOn({ person_image_b64: photo, garments, consent }));
+      track("tryon_completed", { duration_ms: Date.now() - t0, garment_count: garments.length });
     } catch (err) {
       if (err instanceof ApiError) {
         setError({ msg: err.message, quota: err.status === 429, paused: err.status === 503 });

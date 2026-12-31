@@ -3,6 +3,7 @@
 import { UploadRejected, IMAGE_ACCEPT } from "@/lib/imagePrep";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { track } from "@/lib/analytics";
 import { Check, Layers, RefreshCw, ShoppingBag, Sparkles, Upload } from "lucide-react";
 import { lookHref } from "@/lib/lookLinks";
 import { shopLinks } from "@/lib/shop";
@@ -125,6 +126,13 @@ export default function RecreatePage() {
         (g) => g.best_match.label === "exact" || g.best_match.label === "close"
       );
       setShowMatchSnap(hasMatch);
+      const labels = detail.detected_garments.map((g) => g.best_match.label);
+      track("recreate_completed", {
+        duration_ms: Date.now() - start,
+        detected_count: labels.length,
+        exact_or_close_count: labels.filter((l) => l === "exact" || l === "close").length,
+        missing_count: labels.filter((l) => l === "missing").length,
+      });
       // Keep it for the Discover board; a failure here must not hide the result
       void recordLook({
         inspirationId,
@@ -156,6 +164,7 @@ export default function RecreatePage() {
 
   async function handleSaveCurrentOption() {
     if (!currentOpt) return;
+    track("recreate_option_saved", { option: currentOpt.option });
     if (!currentOpt.items || currentOpt.items.length === 0 || !currentOpt.outfit_score) {
       setSavedOption(currentOpt.option);
       return;

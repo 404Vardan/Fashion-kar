@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Box, ImageIcon, Pencil, Shirt, Sparkles, Wand2 } from "lucide-react";
+import { track } from "@/lib/analytics";
 import { lookHref } from "@/lib/lookLinks";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import { listWardrobeItems, type WardrobeItemView } from "@/lib/supabase/data";
@@ -61,6 +62,10 @@ export default function GarmentViewerPage() {
     }
     return out;
   }, [item, items]);
+
+  useEffect(() => {
+    if (item) track("look_view_changed", { view: "garment_3d" });
+  }, [item]);
 
   const pieces = useMemo(() => (item ? [item] : []), [item]);
   const hasPhoto = Boolean(item?.cutout_url);

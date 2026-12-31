@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { track } from "@/lib/analytics";
 import { Box, Check, Download, Layers, LayoutGrid, Shirt, Sparkles } from "lucide-react";
 import { LookBoard, downloadLook } from "@/components/look/LookBoard";
 import { lookHref, readItemsParam } from "@/lib/lookLinks";
@@ -251,7 +252,10 @@ export default function OutfitBuilderPage() {
                   type="button"
                   role="tab"
                   aria-selected={view === id}
-                  onClick={() => setView(id)}
+                  onClick={() => {
+                    setView(id);
+                    track("look_view_changed", { view: id });
+                  }}
                   className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl ${
                     view === id ? "bg-white text-zinc-950 shadow-sm" : "text-zinc-500"
                   }`}

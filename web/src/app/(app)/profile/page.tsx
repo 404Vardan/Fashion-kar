@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { track } from "@/lib/analytics";
+import { UsageToggle } from "@/components/UsageToggle";
 import { Check, LogIn, LogOut, Play, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 
 const OnboardingIntroExperience = dynamic(
@@ -176,6 +178,7 @@ export default function ProfilePage() {
   }
 
   async function handleDelete(scope: "photos" | "account") {
+    track("data_deletion_requested", { scope });
     setDeleting(true);
     setError(null);
     setSavedNotice(null);
@@ -457,6 +460,8 @@ export default function ProfilePage() {
               {saving ? "Saving..." : "Save Profile & Consents"}
             </button>
           </section>
+
+          <UsageToggle />
 
           <section className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-2.5">
             <h2 className="text-sm font-bold text-rose-950">

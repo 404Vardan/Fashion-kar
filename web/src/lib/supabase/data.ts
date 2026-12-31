@@ -1,6 +1,6 @@
 "use client";
 
-import { prepareUpload, prepareUploads } from "@/lib/imagePrep";
+import { prepareUpload, prepareUploads, UploadRejected } from "@/lib/imagePrep";
 import { apiClient, ApiError, type GarmentAttributes, type OutfitScoreResponse } from "@/lib/api/client";
 import {
   CURRENT_CONSENT_VERSION,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/demo-store";
 import { TAXONOMY } from "@/lib/taxonomy";
 import { createSupabaseBrowserClient } from "./client";
+import { identify, track } from "@/lib/analytics";
 
 export interface WardrobeItemView extends DemoWardrobeItem {
   cutout_url?: string | null;
@@ -142,6 +143,7 @@ export async function getAuthAndProfile(): Promise<AuthProfileContext> {
       };
 
       const valid = !versionMismatch && Boolean(consents.age_18_plus && consents.ai_processing);
+      identifyOnce(user.id, false);
       return {
         mode: "supabase",
         userId: user.id,
@@ -170,6 +172,7 @@ export async function getAuthAndProfile(): Promise<AuthProfileContext> {
     } catch {
       // ignore
     }
+    identifyOnce(null, true);
     return {
       mode: "demo",
       userId: "demo-user",
@@ -190,6 +193,15 @@ export async function getAuthAndProfile(): Promise<AuthProfileContext> {
   };
 }
 
+let identified: string | null | undefined;
+/** Tell analytics who is signed in, once per change (internal UUID only). */
+function identifyOnce(userId: string | null, isDemo: boolean) {
+  const key = isDemo ? "demo" : userId;
+  if (identified === key) return;
+  identified = key;
+  identify(userId, isDemo);
+}
+
 export async function saveProfileAndConsents(updated: ConsentState): Promise<void> {
   const nowIso = new Date().toISOString();
   const normalized: ConsentState = {
@@ -197,6 +209,9 @@ export async function saveProfileAndConsents(updated: ConsentState): Promise<voi
     consent_version: CURRENT_CONSENT_VERSION,
     granted_at: nowIso,
   };
+  if (normalized.age_18_plus && normalized.ai_processing) {
+    track("onboarding_completed", { style_count: normalized.style_tags?.length ?? 0 });
+  }
 
   const supabase = createSupabaseBrowserClient();
   if (supabase) {
@@ -389,9 +404,30 @@ export async function uploadAndAnalyzeGarments(
   rawFiles: File[],
   onProgress?: (pct: number) => void
 ): Promise<WardrobeItemView[]> {
+  const started = Date.now();
+  try {
+    const items = await runGarmentUpload(rawFiles, onProgress);
+    track("garment_analysis_succeeded", { duration_ms: Date.now() - started, item_count: rawFiles.length });
+    return items;
+  } catch (err) {
+    // a photo we refused before upload is not an analysis failure
+    if (!(err instanceof UploadRejected)) {
+      track("garment_analysis_failed", { error_code: err instanceof ApiError ? `http_${err.status}` : "client" });
+    }
+    throw err;
+  }
+}
+
+async function runGarmentUpload(
+  rawFiles: File[],
+  onProgress?: (pct: number) => void
+): Promise<WardrobeItemView[]> {
   // Check and shrink first, so a bad or huge photo fails here with a clear message
   const files = await prepareUploads(rawFiles);
   const ctx = await getAuthAndProfile();
+  if (ctx.mode !== "unauthenticated") {
+    track("garment_upload_started", { item_count: files.length, source: "gallery" });
+  }
   if (ctx.mode === "unauthenticated") {
     throw new Error("Please sign in on the Profile tab before uploading garments.");
   }
@@ -502,6 +538,13 @@ export async function updateWardrobeItemTags(
     colorName?: string;
   }
 ): Promise<WardrobeItemView> {
+  const changed: [string, boolean][] = [
+    ["category", edits.category !== item.category],
+    ["fit", edits.fit !== item.fit],
+    ["pattern", Boolean(edits.pattern && edits.pattern !== item.pattern)],
+    ["primary_color", Boolean(edits.colorName && edits.colorName.trim().toLowerCase() !== item.primary_color.name)],
+  ];
+  for (const [field, did] of changed) if (did) track("garment_tag_edited", { field_name: field });
   const catMeta = TAXONOMY.categories.find((c) => c.id === edits.category);
   const nextSlot = (catMeta?.slot ?? item.slot) as GarmentAttributes["slot"];
   const nextFamily = (catMeta?.family ?? item.family) as GarmentAttributes["family"];
@@ -657,6 +700,11 @@ export async function saveOutfit(params: {
   source?: "manual" | "recreate" | "stylist";
 }): Promise<SavedOutfitView> {
   const ctx = await getAuthAndProfile();
+  track("outfit_saved", {
+    item_count: params.items.length,
+    score_label: params.score.qualitative_label,
+    source: params.source ?? "manual",
+  });
   const outfitId = makeUuid();
   const nowIso = new Date().toISOString();
   const saved: SavedOutfitView = {
@@ -715,6 +763,7 @@ export async function uploadInspirationImage(
   sourceHint: "pinterest" | "instagram" | "tiktok" | "other"
 ): Promise<string> {
   const file = await prepareUpload(rawFile);
+  track("inspiration_uploaded", { source_hint: sourceHint === "tiktok" ? "other" : sourceHint });
   const ctx = await getAuthAndProfile();
   if (ctx.mode !== "supabase" || !ctx.userId) {
     return file.name;

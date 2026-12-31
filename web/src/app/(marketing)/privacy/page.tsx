@@ -35,6 +35,8 @@ export default function PrivacyPage() {
         <li><strong>Try-on photos:</strong> a photo of you, sent only when you tick the consent box. It goes to our AI provider for that render and is not written to our storage, database or logs.</li>
         <li><strong>Usage and cost records:</strong> which features you used and when, so we can apply daily limits and keep the service running. These hold no photos.</li>
         <li><strong>Preferences:</strong> your consent choices and settings.</li>
+        <li><strong>Email preferences and a send log:</strong> which optional emails you want, and a note of which emails we sent you and when (not their content), so you never get the same one twice.</li>
+        <li><strong>Anonymous usage counts:</strong> events such as &ldquo;an outfit was saved&rdquo; or &ldquo;a try-on finished in 9 seconds&rdquo;, with your account&rsquo;s internal ID, your device type and the page path. Never photos, prompts, names, emails or anything you type. No cookies are used for this: a random ID is kept only while the tab is open. It is off if your browser sends Do Not Track or Global Privacy Control, or if you turn it off in Profile.</li>
       </ul>
 
       <h2>Why we use it</h2>
@@ -50,6 +52,7 @@ export default function PrivacyPage() {
         <li><strong>Supabase:</strong> sign-in, database and private photo storage, protected so each account can read only its own rows and files.</li>
         <li><strong>Vercel:</strong> hosts the website and API.</li>
         <li><strong>Google Cloud Run:</strong> runs background analysis jobs.</li>
+        <li><strong>PostHog:</strong> receives the anonymous usage counts described above, so we can see which features work and where people get stuck.</li>
       </ul>
       <p>These providers process data only to deliver the service to us. Some of them process data outside India.</p>
 
@@ -63,6 +66,7 @@ export default function PrivacyPage() {
       <h2>Your choices and rights</h2>
       <ul>
         <li><strong>See and correct:</strong> everything we detected about a garment is editable in your wardrobe.</li>
+        <li><strong>Usage counts:</strong> switch &ldquo;Share anonymous usage&rdquo; off in Profile at any time.</li>
         <li><strong>Delete:</strong> from Profile you can delete your photos, your style profile, or your entire account.</li>
         <li><strong>Withdraw consent</strong> at any time, and ask us questions or raise a grievance at <Ph>Contact email</Ph>. Under India&rsquo;s Digital Personal Data Protection Act, 2023 you may also contact the Data Protection Board of India.</li>
       </ul>
