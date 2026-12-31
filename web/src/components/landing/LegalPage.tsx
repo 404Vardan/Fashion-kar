@@ -19,10 +19,16 @@ export function LegalPage({
         <Link href="/" className="ft-display text-xl">
           Fashion Twin
         </Link>
-        <nav className="flex gap-5 text-sm text-(--thread)">
+        <nav className="flex items-center gap-4 text-sm text-(--thread) md:gap-5">
           <Link href="/pricing" className="hover:text-(--silk)">Pricing</Link>
-          <Link href="/privacy" className="hover:text-(--silk)">Privacy</Link>
-          <Link href="/terms" className="hover:text-(--silk)">Terms</Link>
+          <Link href="/privacy" className="hidden hover:text-(--silk) sm:inline">Privacy</Link>
+          <Link href="/terms" className="hidden hover:text-(--silk) sm:inline">Terms</Link>
+          <Link
+            href="/home"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-(--silk)/40 px-4 font-semibold text-(--silk) hover:bg-(--silk) hover:text-(--ink)"
+          >
+            Open the app
+          </Link>
         </nav>
       </header>
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-6">

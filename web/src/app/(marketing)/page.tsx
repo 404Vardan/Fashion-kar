@@ -168,12 +168,20 @@ export default function MarketingLandingPage() {
             फ़ैशन ट्विन
           </span>
         </Link>
-        <Link
-          href="/home"
-          className="inline-flex min-h-[44px] items-center rounded-full border border-(--silk)/30 bg-(--ink)/40 px-5 text-[14px] font-semibold text-(--silk) backdrop-blur-sm transition-colors hover:border-(--silk) hover:bg-(--silk) hover:text-(--ink)"
-        >
-          Open the app
-        </Link>
+        <nav className="flex items-center gap-1 md:gap-2">
+          <Link href="/pricing" className="hidden min-h-[44px] items-center px-3 text-[14px] text-(--silk)/80 hover:text-(--zari) md:inline-flex">
+            Pricing
+          </Link>
+          <Link href="/profile" className="hidden min-h-[44px] items-center px-3 text-[14px] text-(--silk)/80 hover:text-(--zari) sm:inline-flex">
+            Sign in
+          </Link>
+          <Link
+            href="/home"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-(--silk)/30 bg-(--ink)/40 px-5 text-[14px] font-semibold text-(--silk) backdrop-blur-sm transition-colors hover:border-(--silk) hover:bg-(--silk) hover:text-(--ink)"
+          >
+            Open the app
+          </Link>
+        </nav>
       </header>
 
       <Selvedge activeAct={activeAct} onJump={jumpToAct} hidden={filmEnded} />

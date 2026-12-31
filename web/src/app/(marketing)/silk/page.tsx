@@ -409,6 +409,8 @@ export default function SilkLandingPage() {
         <nav className="flex items-center gap-1 md:gap-2">
           <a href="#stage-match" className="ft-navlink ft-magnetic hidden md:inline-flex">How it works</a>
           <a href="#stage-ways" className="ft-navlink ft-magnetic hidden md:inline-flex">Colourways</a>
+          <Link href="/pricing" className="ft-navlink ft-magnetic hidden md:inline-flex">Pricing</Link>
+          <Link href="/profile" className="ft-navlink ft-magnetic hidden sm:inline-flex">Sign in</Link>
           <Link href="/home" data-cursor="Open" className="ft-pill ft-pill-light ft-magnetic">Open the app</Link>
         </nav>
       </header>
