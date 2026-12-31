@@ -1,9 +1,11 @@
 "use client";
 
-import { IMAGE_ACCEPT } from "@/lib/imagePrep";
-import { useCallback, useEffect, useState } from "react";
+import { UploadRejected, IMAGE_ACCEPT } from "@/lib/imagePrep";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Layers, LogIn, Plus, Shirt, Trash2, X } from "lucide-react";
+import { Layers, LogIn, Plus, Shirt, Sparkles, Trash2, X } from "lucide-react";
+import { lookHref } from "@/lib/lookLinks";
+import { LookBoard } from "@/components/look/LookBoard";
 import { ApiError } from "@/lib/api/client";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import {
@@ -21,6 +23,7 @@ import { TAXONOMY } from "@/lib/taxonomy";
 import { celebrate, unravel } from "@/lib/fx";
 
 export default function WardrobePage() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<AuthProfileContext["mode"]>("unauthenticated");
   const [items, setItems] = useState<WardrobeItemView[]>([]);
   const [outfits, setOutfits] = useState<SavedOutfitView[]>([]);
@@ -32,7 +35,7 @@ export default function WardrobePage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-  const [error, setError] = useState<{ msg: string; quota: boolean; paused: boolean } | null>(null);
+  const [error, setError] = useState<{ msg: string; quota: boolean; paused: boolean; rejected?: boolean } | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -105,6 +108,8 @@ export default function WardrobePage() {
           quota: err.status === 429,
           paused: err.status === 503,
         });
+      } else if (err instanceof UploadRejected) {
+        setError({ msg: err.message, quota: false, paused: false, rejected: true });
       } else {
         setError({
           msg: err instanceof Error ? err.message : "Upload failed.",
@@ -170,7 +175,7 @@ export default function WardrobePage() {
           </h1>
           <p className="text-xs text-zinc-500">
             {mode === "demo" ? "Demo preview · " : ""}
-            {items.length} garments
+            {items.length} {items.length === 1 ? "garment" : "garments"}
           </p>
         </div>
 
@@ -187,6 +192,7 @@ export default function WardrobePage() {
           <input
             type="file"
             multiple
+            ref={fileInputRef}
             accept={IMAGE_ACCEPT}
             className="sr-only"
             disabled={uploading || mode === "unauthenticated"}
@@ -235,7 +241,8 @@ export default function WardrobePage() {
           message={error.msg}
           isQuota={error.quota}
           isPaused={error.paused}
-          onRetry={loadAll}
+          title={error.rejected ? "This photo can’t be used" : undefined}
+          onRetry={error.rejected ? undefined : loadAll}
         />
       )}
 
@@ -288,9 +295,10 @@ export default function WardrobePage() {
         ) : (
           <div className="space-y-2.5">
             {outfits.map((outfit) => (
-              <div
+              <Link
                 key={outfit.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-1.5"
+                href={lookHref("/create/outfit", outfit.item_ids)}
+                className="block rounded-2xl border border-zinc-200 bg-white p-4 space-y-1.5 hover:border-zinc-400"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="truncate text-sm font-bold text-zinc-950">
@@ -303,10 +311,38 @@ export default function WardrobePage() {
                 <p className="text-xs capitalize text-zinc-500">
                   {outfit.occasion} · {outfit.item_ids.length} pieces · {outfit.source}
                 </p>
-              </div>
+                <LookBoard
+                  size="sm"
+                  className="mt-2 !aspect-[16/9]"
+                  pieces={outfit.item_ids
+                    .map((id) => items.find((i) => i.id === id))
+                    .filter((i): i is WardrobeItemView => Boolean(i))}
+                />
+              </Link>
             ))}
           </div>
         )
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center">
+          <Shirt className="mx-auto h-8 w-8 text-zinc-400" />
+          <h2 className="mt-2 text-sm font-semibold text-zinc-900">Your closet is empty</h2>
+          <p className="mx-auto mt-1 max-w-xs text-xs text-zinc-600">
+            Add photos of clothes you own. We cut out the background and tag each piece for you.
+          </p>
+          <ul className="mx-auto mt-3 max-w-xs space-y-1 text-left text-[11px] text-zinc-500">
+            <li>· One piece per photo works best, laid flat or on a hanger</li>
+            <li>· Daylight, plain background, the whole garment in frame</li>
+            <li>· iPhone photos are fine, up to 10 at a time</li>
+          </ul>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="mt-4 disabled:opacity-40 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white"
+          >
+            Add your first photos
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
           <Shirt className="mx-auto h-7 w-7 text-zinc-400" />
@@ -459,6 +495,14 @@ export default function WardrobePage() {
               </label>
             </div>
 
+            <div className="grid grid-cols-2 gap-2">
+              <Link href={lookHref("/create/outfit", [editing.id])} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900">
+                <Layers className="h-4 w-4" /> Style this
+              </Link>
+              <Link href={lookHref("/create/tryon", [editing.id])} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900">
+                <Sparkles className="h-4 w-4" /> Try it on
+              </Link>
+            </div>
             <div className="flex gap-2">
               <button
                 type="button"

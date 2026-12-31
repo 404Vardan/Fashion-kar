@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Bookmark, Camera, ShieldAlert, Sparkles, Shirt } from "lucide-react";
+import { ArrowRight, Bookmark, Camera, Check, Layers, ShieldAlert, Sparkles, Shirt } from "lucide-react";
+import { LookBoard } from "@/components/look/LookBoard";
+import { lookHref } from "@/lib/lookLinks";
 import { useEffect, useMemo, useState } from "react";
 import {
   getAuthAndProfile,
@@ -84,6 +86,22 @@ export default function HomePage() {
     .find((b) => b.count === 0 && (items?.length ?? 0) > 0);
   const maxCount = Math.max(1, ...balance.map((b) => b.count));
   const todays = pickOfTheDay(outfits);
+  // First-run checklist: shown until the closet has enough to style and one look is saved
+  const START_PIECES = 5;
+  const steps =
+    items === null
+      ? []
+      : [
+          { done: consented, label: "Confirm you're 18+ and okay the photo terms", href: "/profile", cta: "Open profile" },
+          {
+            done: items.length >= START_PIECES,
+            label: `Add ${START_PIECES} pieces to your closet (${Math.min(items.length, START_PIECES)}/${START_PIECES})`,
+            href: "/wardrobe",
+            cta: "Add photos",
+          },
+          { done: outfits.length > 0, label: "Build and save your first look", href: "/create/outfit", cta: "Build a look" },
+        ];
+  const nextStep = steps.find((st) => !st.done);
   const itemName = (id: string) => {
     const it = items?.find((i) => i.id === id);
     return it ? `${it.primary_color.name} ${it.category.replace(/_/g, " ")}` : null;
@@ -105,12 +123,12 @@ export default function HomePage() {
             href="/"
             className="inline-flex min-h-[44px] items-center rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:text-zinc-950"
           >
-            Film
+            About
           </Link>
         </div>
       </header>
 
-      {!consented && (
+      {!consented && !nextStep && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
           <div className="flex items-start gap-2.5">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
@@ -132,6 +150,43 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+      )}
+
+      {nextStep && (
+        <section aria-label="Get started" className="fx-arrive rounded-2xl border border-zinc-200 bg-white p-4">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-zinc-950">Get started</h2>
+            <span className="text-[11px] font-medium text-zinc-500">
+              {steps.filter((st) => st.done).length} of {steps.length} done
+            </span>
+          </div>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-zinc-100">
+            <div
+              className="h-full rounded-full bg-[#E8317A] transition-[width] duration-700"
+              style={{ width: `${(steps.filter((st) => st.done).length / steps.length) * 100}%` }}
+            />
+          </div>
+          <ol className="mt-3 space-y-2">
+            {steps.map((st) => (
+              <li key={st.href} className="flex items-center gap-2.5 text-xs">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                    st.done ? "border-zinc-950 bg-zinc-950 text-white" : "border-zinc-300 text-transparent"
+                  }`}
+                >
+                  <Check className="h-3 w-3" />
+                </span>
+                <span className={st.done ? "text-zinc-400 line-through" : "text-zinc-800"}>{st.label}</span>
+              </li>
+            ))}
+          </ol>
+          <Link
+            href={nextStep.href}
+            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white"
+          >
+            {nextStep.cta} <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </section>
       )}
 
       <section className="rounded-3xl bg-zinc-950 p-5 text-white shadow-sm">
@@ -189,6 +244,21 @@ export default function HomePage() {
           <p className="mt-1.5 inline-block rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-700">
             {todays.score_label}
           </p>
+          <LookBoard
+            size="sm"
+            className="mt-3 !aspect-[16/10]"
+            pieces={todays.item_ids
+              .map((id) => items?.find((i) => i.id === id))
+              .filter((i): i is WardrobeItemView => Boolean(i))}
+          />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Link href={lookHref("/create/outfit", todays.item_ids)} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900">
+              <Layers className="h-4 w-4" /> Open look
+            </Link>
+            <Link href={lookHref("/create/tryon", todays.item_ids.slice(0, 3))} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-3 text-xs font-semibold text-white">
+              <Sparkles className="h-4 w-4" /> Try it on
+            </Link>
+          </div>
         </section>
       )}
 
