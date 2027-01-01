@@ -71,7 +71,7 @@ export function LandingFooter() {
             Closed beta for adults 18+. Your photos stay private to you, and you can delete
             your data at any time from your profile.
           </p>
-          <nav aria-label="Footer" className="flex gap-6">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/wardrobe" className="hover:text-(--silk)">
               Wardrobe
             </Link>
@@ -83,6 +83,12 @@ export function LandingFooter() {
             </Link>
             <Link href="/terms" className="hover:text-(--silk)">
               Terms
+            </Link>
+            <Link href="/refunds" className="hover:text-(--silk)">
+              Refunds
+            </Link>
+            <Link href="/contact" className="hover:text-(--silk)">
+              Contact
             </Link>
           </nav>
         </div>

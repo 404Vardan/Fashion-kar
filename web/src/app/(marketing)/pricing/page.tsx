@@ -71,12 +71,19 @@ export default function PricingPage() {
             ))}
           </ul>
           <UpgradeButton price={PRICE} />
+          <p className="mt-3 text-center text-xs text-(--thread)">
+            Paid securely through Razorpay.{" "}
+            <Link href="/refunds" className="underline underline-offset-2 hover:text-(--silk)">
+              Cancellation &amp; refunds
+            </Link>
+          </p>
         </section>
       </div>
       <div className="ft-legal mt-6">
         <p>
           Limits reset every day. Fair use applies to keep the service fast for everyone. Fashion Twin is for
-          adults 18+. See the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+          adults 18+. See the <Link href="/terms">Terms</Link>, <Link href="/privacy">Privacy Policy</Link> and{" "}
+          <Link href="/refunds">Cancellation &amp; Refund Policy</Link>.
         </p>
       </div>
     </LegalPage>

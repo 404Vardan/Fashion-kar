@@ -1,5 +1,14 @@
 import Link from "next/link";
 
+/** Every page Razorpay's site review looks for, linked from each marketing page footer. */
+export const POLICY_LINKS = [
+  ["/pricing", "Pricing"],
+  ["/terms", "Terms"],
+  ["/privacy", "Privacy"],
+  ["/refunds", "Cancellation & refunds"],
+  ["/contact", "Contact us"],
+] as const;
+
 /** Shared shell for Privacy, Terms and Pricing: readable column on the landing palette. */
 export function LegalPage({
   title,
@@ -36,6 +45,18 @@ export function LegalPage({
         {updated && <p className="mt-3 text-sm text-(--thread)">Last updated {updated}</p>}
         <div className={`mt-10 ${prose ? "ft-legal" : ""}`}>{children}</div>
       </main>
+      <footer className="border-t border-(--silk)/15">
+        <nav
+          aria-label="Policies"
+          className="mx-auto flex max-w-3xl flex-wrap gap-x-6 gap-y-2 px-6 py-8 text-sm text-(--thread)"
+        >
+          {POLICY_LINKS.map(([href, label]) => (
+            <Link key={href} href={href} className="hover:text-(--silk)">
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 }

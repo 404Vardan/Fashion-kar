@@ -8,6 +8,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/pricing", 0.8],
     ["/privacy", 0.3],
     ["/terms", 0.3],
+    ["/refunds", 0.3],
+    ["/contact", 0.4],
   ];
   return pages.map(([path, priority]) => ({
     url: `${SITE_URL}${path}`,

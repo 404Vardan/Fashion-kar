@@ -64,7 +64,8 @@ export default function TermsPage() {
         each month until you cancel. You can cancel any time from your profile; you keep Pro until the end
         of the month you have paid for and are not charged again. If a renewal fails, Razorpay retries it for
         a few days; if it still fails, your account moves back to the free plan. Payments already made are not
-        refunded except where the law requires or where we fail to provide the service. We will tell you
+        refunded except where the law requires or where we fail to provide the service; the{" "}
+        <Link href="/refunds">Cancellation &amp; Refund Policy</Link> lists exactly when we refund. We will tell you
         before any change to the price, and it applies only from your next renewal after the notice.
         Questions about a payment: <Ph>support email</Ph>.
       </p>
