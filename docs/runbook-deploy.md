@@ -100,7 +100,8 @@ Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in
 1. Apply the queue migration first: `supabase/migrations/20261223000005_job_queue_worker.sql` (adds `claim_jobs`, `ai_usage_summary` and `jobs.locked_by`).
    Then `supabase/migrations/20261229000006_admin_overview.sql`, which adds the `admin_overview` function behind the operator dashboard,
    and `supabase/migrations/20261229000007_pro_subscriptions.sql`, which adds `subscriptions` and `billing_events` for Pro,
-   and `supabase/migrations/20261229000008_email.sql`, which adds `email_preferences` and `email_log`.
+   and `supabase/migrations/20261229000008_email.sql`, which adds `email_preferences` and `email_log`,
+   and `supabase/migrations/20261231000009_outfit_plans.sql`, which adds `outfit_plans` for the outfit calendar (and clears it in “delete my data”).
 2. Deploy the **same image** as a second service with the worker command:
    ```bash
    gcloud run deploy fashion-twin-worker \

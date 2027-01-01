@@ -616,6 +616,7 @@ export function clearDemoData(scope: "photos" | "account"): void {
   window.localStorage.setItem(DEMO_WARDROBE_STORAGE, "[]");
   if (scope === "account") {
     window.localStorage.setItem(DEMO_OUTFITS_STORAGE, "[]");
+    window.localStorage.removeItem("ft_plans_v1"); // outfit calendar (lib/plans.ts)
   }
 }
 

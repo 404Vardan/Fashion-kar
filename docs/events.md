@@ -22,6 +22,8 @@
 | `data_deletion_requested` | User triggers photo, Fashion Twin, or account deletion | `scope` (`photos` \| `fashion_twin` \| `account`) |
 | `tryon_completed` | A virtual try-on image comes back | `duration_ms` (int), `garment_count` (int) |
 | `look_view_changed` | User switches Outfit Builder between flat lay and 3D, or opens a closet piece in the garment viewer | `view` (`flat` \| `3d` \| `garment_3d`) |
+| `outfit_planned` | An outfit is put on a day in the calendar | `source` (`pick` \| `suggest` \| `builder`), `item_count` (int) |
+| `outfit_marked_worn` | A planned outfit is marked as worn | — |
 | `pro_checkout_opened` | User presses Go Pro | `from` (`pricing` \| `profile`) |
 | `pro_upgraded` | Payment verified and the account is on Pro | — |
 | `pro_cancelled` | User cancels Pro (it stays on until the paid month ends) | — |

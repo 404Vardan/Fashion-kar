@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test:experience": "node scripts/test-experience.mjs",
-    "test:unit": "node --test scripts/test-closet-search.mjs",
+    "test:unit": "node --test scripts/test-closet-search.mjs scripts/test-plan-logic.mjs",
     "shots": "node scripts/shots.mjs",
     "verify:e2e": "node scripts/verify-day2-live-e2e.mjs",
     "gen:api": "openapi-typescript ../api/openapi.json -o src/lib/api/schema.d.ts"

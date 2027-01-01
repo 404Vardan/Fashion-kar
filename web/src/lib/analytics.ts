@@ -29,6 +29,8 @@ export const EVENTS = {
   data_deletion_requested: ["scope"],
   tryon_completed: ["duration_ms", "garment_count"],
   look_view_changed: ["view"],
+  outfit_planned: ["source", "item_count"],
+  outfit_marked_worn: [],
   pro_checkout_opened: ["from"],
   pro_upgraded: [],
   pro_cancelled: [],
