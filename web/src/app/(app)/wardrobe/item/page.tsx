@@ -91,7 +91,7 @@ export default function GarmentViewerPage() {
     ["Colour", item.primary_color.name],
     ["Pattern", label(item.pattern ?? "solid")],
     ["Fit", label(item.fit ?? "regular")],
-    ["Dress level", ["Very casual", "Casual", "Smart casual", "Smart", "Formal"][Math.max(0, Math.min(4, Math.round(item.formality) - 1))] ?? "—"],
+    ["Dress level", ["Very casual", "Casual", "Smart casual", "Smart", "Formal"][Math.max(0, Math.min(4, Math.round(item.formality)))] ?? "—"],
   ];
 
   return (
