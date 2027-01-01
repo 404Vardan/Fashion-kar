@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Layers, LogIn, Plus, Shirt, Sparkles, Trash2, X } from "lucide-react";
 import { lookHref } from "@/lib/lookLinks";
 import { LookBoard } from "@/components/look/LookBoard";
+import { ClosetFilters } from "@/components/wardrobe/ClosetFilters";
+import { EMPTY_QUERY, queryFromParams, queryToParams, searchCloset, type ClosetQuery } from "@/lib/closetSearch";
 import { ApiError } from "@/lib/api/client";
 import { ErrorBanner, LoadingSkeleton } from "@/components/StateCard";
 import {
@@ -29,6 +31,8 @@ export default function WardrobePage() {
   const [outfits, setOutfits] = useState<SavedOutfitView[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
+  const [query, setQuery] = useState<ClosetQuery>(EMPTY_QUERY);
+  const queryReady = useRef(false);
   const [editing, setEditing] = useState<WardrobeItemView | null>(null);
   const [editColorName, setEditColorName] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
@@ -71,6 +75,21 @@ export default function WardrobePage() {
     void loadAll();
   }, [loadAll]);
 
+  // Filters live in the URL, so coming back from a garment page shows the same results
+  useEffect(() => {
+    setQuery(queryFromParams(new URLSearchParams(window.location.search)));
+  }, []);
+  useEffect(() => {
+    if (!queryReady.current) {
+      queryReady.current = true;
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("edit")) return; // loadAll still needs it; it clears the URL itself
+    const qs = queryToParams(query);
+    window.history.replaceState(null, "", qs ? `/wardrobe?${qs}` : "/wardrobe");
+  }, [query]);
+
   // Escape closes the edit sheet (unless a save or delete is in flight)
   useEffect(() => {
     if (!editing) return;
@@ -83,12 +102,13 @@ export default function WardrobePage() {
 
   const tabDef = TAXONOMY.wardrobe_tabs.find((t) => t.id === activeTab);
   const isOutfitsTab = tabDef?.kind === "outfits";
-  const filtered = items.filter((item) => {
+  const inTab = items.filter((item) => {
     if (!tabDef || isOutfitsTab) return true;
     const slotMatch = tabDef.slots.includes(item.slot);
     const familyMatch = tabDef.family ? item.family === tabDef.family : true;
     return slotMatch && familyMatch;
   });
+  const filtered = searchCloset(inTab, query);
 
   async function handleUpload(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -343,12 +363,24 @@ export default function WardrobePage() {
             Add your first photos
           </button>
         </div>
-      ) : filtered.length === 0 ? (
+      ) : (
+        <>
+        <ClosetFilters items={inTab} query={query} onChange={setQuery} shown={filtered.length} total={inTab.length} />
+        {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
           <Shirt className="mx-auto h-7 w-7 text-zinc-400" />
           <p className="mt-2 text-xs font-medium text-zinc-600">
-            No items in this category yet.
+            {inTab.length === 0 ? "No items in this category yet." : "Nothing in your closet matches that."}
           </p>
+          {inTab.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setQuery({ ...EMPTY_QUERY, sort: query.sort })}
+              className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-zinc-300 bg-white px-4 text-xs font-semibold text-zinc-800"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="fx-stagger grid grid-cols-2 gap-3">
@@ -398,6 +430,8 @@ export default function WardrobePage() {
             </Link>
           ))}
         </div>
+        )}
+        </>
       )}
 
       {editing && (
