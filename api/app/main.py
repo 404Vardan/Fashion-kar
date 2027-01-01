@@ -13,11 +13,12 @@ from typing import Any
 import httpx
 import jwt
 from pydantic import BaseModel, Field
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.engines.compatibility import InvalidSlotCombinationError, score_outfit
 from app.admin import is_admin, memory_overview
+from app.notify import EmailConfig, Mailer, MemoryEmailStore, read_unsubscribe_token, unsubscribe_secret
 from app.billing import (
     PRO_PRICE_INR,
     BillingConfig,
@@ -68,6 +69,11 @@ class AuthContext:
     is_supabase_user: bool = False
 
 
+class EmailPrefsBody(BaseModel):
+    closet_ready: bool | None = None
+    weekly_outfit: bool | None = None
+
+
 class VerifyBody(BaseModel):
     """What Razorpay Checkout hands back after a successful subscription payment."""
 
@@ -83,6 +89,7 @@ def create_app(
     supabase_bridge: SupabaseUserBridge | None = None,
     job_queue: SupabaseJobStore | None = None,
     razorpay_transport: httpx.AsyncBaseTransport | None = None,
+    email_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Fashion Twin API",
@@ -443,6 +450,54 @@ def create_app(
             demo=res.usage.provider == "fake",
         )
 
+    # --- Email (Resend) ---
+
+    def email_store_for(auth: AuthContext) -> SupabaseJobStore | MemoryEmailStore:
+        return queue_for(auth) or MemoryEmailStore(app_store)
+
+    def mailer(store: SupabaseJobStore | MemoryEmailStore) -> Mailer:
+        return Mailer(EmailConfig.from_env(), store, email_transport)
+
+    def pro_ctx(row: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "current_end": row.get("current_end"),
+            "price_inr": PRO_PRICE_INR,
+            "limits": {f: quota_guard.get_limit(f, pro=True) for f in ("garment_analyze", "inspiration_recreate", "stylist_suggest", "tryon")},
+        }
+
+    @app.get("/v1/me/email-preferences", tags=["email"])
+    async def get_email_prefs(auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+        prefs = await email_store_for(auth).email_prefs(auth.user_id)
+        return {**prefs, "available": EmailConfig.from_env() is not None}
+
+    @app.put("/v1/me/email-preferences", tags=["email"])
+    async def put_email_prefs(body: EmailPrefsBody, auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+        changes = {k: v for k, v in body.model_dump().items() if v is not None}
+        prefs = await email_store_for(auth).set_email_prefs(auth.user_id, changes)
+        return {**prefs, "available": EmailConfig.from_env() is not None}
+
+    @app.post("/v1/me/welcome-email", tags=["email"], status_code=status.HTTP_202_ACCEPTED)
+    async def welcome_email(background: BackgroundTasks, auth: AuthContext = Depends(get_auth_context)) -> dict[str, bool]:
+        # called once onboarding finishes; the send log makes repeats harmless
+        background.add_task(mailer(email_store_for(auth)).send, auth.user_id, "welcome", "once")
+        return {"queued": True}
+
+    @app.post("/v1/email/unsubscribe", tags=["email"])
+    async def email_unsubscribe(request: Request, token: str | None = Query(default=None, max_length=300)) -> dict[str, Any]:
+        """One-click unsubscribe: from the link's page (JSON body) or a mail app (RFC 8058, token in the URL)."""
+        if token is None:
+            try:
+                token = str((await request.json()).get("token") or "")
+            except ValueError:
+                token = ""
+        parsed = read_unsubscribe_token(token or "", unsubscribe_secret())
+        if parsed is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This unsubscribe link isn't valid.")
+        user_id, pref = parsed
+        store: SupabaseJobStore | MemoryEmailStore = queue or MemoryEmailStore(app_store)
+        await store.set_email_prefs(user_id, {pref: False})
+        return {"unsubscribed": pref}
+
     # --- Pro billing (Razorpay) ---
 
     def billing_for(auth: AuthContext) -> SupabaseJobStore | MemoryBilling:
@@ -498,7 +553,7 @@ def create_app(
 
     @app.post("/v1/billing/verify", tags=["billing"])
     async def billing_verify(
-        body: VerifyBody, auth: AuthContext = Depends(get_auth_context)
+        body: VerifyBody, background: BackgroundTasks, auth: AuthContext = Depends(get_auth_context)
     ) -> dict[str, Any]:
         cfg = billing_config()
         require_account(auth)
@@ -519,10 +574,13 @@ def create_app(
             # the signature already proves the payment; the webhook fills in the dates shortly
             new_row = {**row, "status": "authenticated"}
         await store.upsert_subscription(new_row)
+        background.add_task(
+            mailer(email_store_for(auth)).send, auth.user_id, "pro_welcome", body.razorpay_subscription_id, pro_ctx(new_row)
+        )
         return {"plan": "pro", "status": new_row["status"]}
 
     @app.post("/v1/billing/cancel", tags=["billing"])
-    async def billing_cancel(auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
+    async def billing_cancel(background: BackgroundTasks, auth: AuthContext = Depends(get_auth_context)) -> dict[str, Any]:
         cfg = billing_config()
         store = billing_for(auth)
         row = best_row(await store.subscriptions_for(auth.user_id))
@@ -536,11 +594,15 @@ def create_app(
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Couldn't cancel right now. Please try again.") from exc
         new_row = {**row_from_entity(entity, auth.user_id), "cancel_at_cycle_end": True}
         await store.upsert_subscription(new_row)
+        background.add_task(
+            mailer(email_store_for(auth)).send, auth.user_id, "pro_cancelled", new_row["razorpay_subscription_id"], pro_ctx(new_row)
+        )
         return {"plan": "pro", "cancel_at_cycle_end": True, "current_end": new_row.get("current_end")}
 
     @app.post("/v1/billing/webhook", tags=["billing"], include_in_schema=False)
     async def billing_webhook(
         request: Request,
+        background: BackgroundTasks,
         x_razorpay_signature: str | None = Header(default=None),
         x_razorpay_event_id: str | None = Header(default=None),
     ) -> dict[str, bool]:
@@ -567,6 +629,15 @@ def create_app(
             return {"ok": True}
         new_row = row_from_entity(entity, user_id)
         await store.upsert_subscription(new_row)
+        sub_id = new_row["razorpay_subscription_id"]
+        send = mailer(queue or MemoryEmailStore(app_store)).send
+        if new_row["status"] in ("authenticated", "active"):
+            background.add_task(send, user_id, "pro_welcome", sub_id, pro_ctx(new_row))  # once per subscription
+        elif new_row["status"] == "pending":
+            # once per billing period, however many retries Razorpay makes
+            background.add_task(send, user_id, "pro_renewal_failed", f"{sub_id}:{new_row.get('current_end')}", pro_ctx(new_row))
+        elif new_row["status"] in ("halted", "cancelled", "completed", "expired") and not is_pro_row(new_row):
+            background.add_task(send, user_id, "pro_ended", sub_id, pro_ctx(new_row))
         return {"ok": True}
 
     @app.get("/v1/admin/overview", tags=["admin"])

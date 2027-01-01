@@ -28,11 +28,13 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import uuid4
 
+import httpx
 import jwt
 
 from app.job_store import SupabaseJobStore
 from app.jobs import JobRunner
 from app.ledger import QuotaGuard, UsageLedger
+from app.notify import EmailConfig, Mailer
 from app.pipelines.garments import run_garment_analyze_job
 from app.pipelines.inspirations import run_inspiration_recreate_job
 from app.providers.registry import ProviderBundle, get_providers
@@ -58,6 +60,10 @@ def mint_user_token(user_id: str, jwt_secret: str, supabase_url: str) -> str:
     return jwt.encode(claims, jwt_secret, algorithm="HS256")
 
 
+# batches at least this big get a "your closet is ready" email
+CLOSET_READY_MIN_PHOTOS = 3
+
+
 class Worker:
     def __init__(
         self,
@@ -78,6 +84,7 @@ class Worker:
         self.poll_seconds = poll_seconds
         self.batch = batch
         self.backoff_seconds = backoff_seconds
+        self.email_transport: httpx.AsyncBaseTransport | None = None  # tests swap in a fake Resend
 
     async def run_once(self) -> int:
         """Claims and runs one batch. Returns how many jobs it ran."""
@@ -85,6 +92,17 @@ class Worker:
         for job in claimed:
             await self.process(job)
         return len(claimed)
+
+    async def notify_closet_ready(self, job: JobRecord) -> bool:
+        """A big batch takes a while, so tell people when it's done (they can turn this off)."""
+        if job.status != "succeeded" or job.job_type != "garment_analyze":
+            return False
+        count = len(job.payload.get("image_ids") or [])
+        if count < CLOSET_READY_MIN_PHOTOS:
+            return False
+        return await Mailer(EmailConfig.from_env(), self.jobs, self.email_transport).send(
+            job.user_id, "closet_ready", job.id, {"count": count}
+        )
 
     async def process(self, job: JobRecord) -> JobRecord:
         token = mint_user_token(job.user_id, self.jwt_secret, self.bridge.supabase_url)
@@ -147,6 +165,7 @@ class Worker:
         except Exception:
             log.exception("job %s: could not record AI usage", job.id)
         await self.jobs.save_job(job)
+        await self.notify_closet_ready(job)
         log.info(
             "job %s %s -> %s in %.2fs", job.id, job.job_type, job.status, time.monotonic() - started
         )

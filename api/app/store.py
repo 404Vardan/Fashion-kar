@@ -68,6 +68,10 @@ class InMemoryStore:
         # Pro subscriptions (demo/local only; Supabase keeps public.subscriptions)
         self.subscriptions: dict[str, dict[str, Any]] = {}
         self.billing_events: set[str] = set()
+        # email (demo/local only; Supabase keeps email_preferences and email_log)
+        self.user_emails: dict[str, str] = {}
+        self.email_prefs: dict[str, dict[str, bool]] = {}
+        self.email_log: set[tuple[str, str, str]] = set()
         self.embeddings: dict[str, list[float]] = {}
         self.images: dict[str, bytes] = {}
         self.inspirations: dict[str, InspirationRecord] = {}

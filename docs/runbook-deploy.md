@@ -99,7 +99,8 @@ Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in
 
 1. Apply the queue migration first: `supabase/migrations/20261223000005_job_queue_worker.sql` (adds `claim_jobs`, `ai_usage_summary` and `jobs.locked_by`).
    Then `supabase/migrations/20261229000006_admin_overview.sql`, which adds the `admin_overview` function behind the operator dashboard,
-   and `supabase/migrations/20261229000007_pro_subscriptions.sql`, which adds `subscriptions` and `billing_events` for Pro.
+   and `supabase/migrations/20261229000007_pro_subscriptions.sql`, which adds `subscriptions` and `billing_events` for Pro,
+   and `supabase/migrations/20261229000008_email.sql`, which adds `email_preferences` and `email_log`.
 2. Deploy the **same image** as a second service with the worker command:
    ```bash
    gcloud run deploy fashion-twin-worker \
@@ -117,10 +118,32 @@ Signed-in users' `garment_analyze` and `inspiration_recreate` jobs are queued in
    - `--memory 2Gi --cpu 2`: the worker cuts the background out of every closet photo with a local model (ISNet via ONNX Runtime, about 1.5 s a photo on 2 CPUs, no per-image cost). The image bakes the model in. Set `FASHION_TWIN_BG_REMOVER=passthrough` to switch it off.
    - The worker answers `200 ok` on `$PORT`, which is all Cloud Run's startup check needs.
    - Several workers are safe: `claim_jobs` uses `FOR UPDATE SKIP LOCKED`, so each job runs once.
-3. **How it stays inside each user's data:** for every job the worker signs a 5-minute token for that job's owner with `SUPABASE_JWT_SECRET` and does all wardrobe, storage and match work with it, under the same row-level security as the app. The secret key is used only for `jobs` and `ai_usage`. This needs the project's legacy JWT secret to still be accepted (Supabase → Project Settings → JWT Keys); if the project moves to asymmetric signing keys only, the worker needs a different way to act as a user.
+3. **How it stays inside each user's data:** for every job the worker signs a 5-minute token for that job's owner with `SUPABASE_JWT_SECRET` and does all wardrobe, storage and match work with it, under the same row-level security as the app. The secret key is used only for `jobs`, `ai_usage`, `subscriptions` and the email tables, and to look up an account's email address when sending one. This needs the project's legacy JWT secret to still be accepted (Supabase → Project Settings → JWT Keys); if the project moves to asymmetric signing keys only, the worker needs a different way to act as a user.
 4. **Retries:** a running job holds a lease (`WORKER_LEASE_SECONDS`, default 120). If a worker dies, the job is picked up again after the lease, up to 3 times, then marked failed with `WORKER_LEASE_EXPIRED`. Provider errors keep the existing rules (retryable errors up to 3 times, malformed output once).
 5. **Tuning:** `WORKER_POLL_SECONDS` (default 1) and `WORKER_BATCH` (default 1).
 6. With the queue on, the API can scale past one instance: remove `--max-instances 1` from the API service once the worker is deployed.
+
+### 4b. Emails (Resend)
+
+What goes out: a welcome email after onboarding; Pro emails (welcome, renewal failed, cancelled, back on Free); "closet ready" after a background batch of 3+ photos (on by default); and a weekly outfit idea from the person's own closet (off until they turn it on). People switch the optional two in Profile, and every optional email has a one-click unsubscribe. Sign-in and password emails still come from Supabase Auth.
+
+1. Create a Resend account, add your domain under **Domains** and add the DNS records it shows (SPF, DKIM). Wait for **Verified**.
+2. Create an API key with **Sending access** only.
+3. Set on the API **and** the worker: `EMAIL_FROM` (e.g. `Fashion Twin <hello@your-domain>`), `APP_URL` (the site, e.g. `https://your-domain`), and as secrets `RESEND_API_KEY` and `EMAIL_UNSUBSCRIBE_SECRET` (any long random string; without it the Supabase JWT secret signs unsubscribe links). On Cloud Run the API also needs `PUBLIC_API_URL` set to its own URL, for the one-click unsubscribe header.
+4. **Weekly outfit email:** deploy the same image as a Cloud Run **job** and run it weekly:
+   ```bash
+   gcloud run jobs deploy fashion-twin-weekly-email \
+     --image gcr.io/<GCP_PROJECT>/fashion-twin-api:latest --region asia-south1 \
+     --command python --args=-m,app.weekly_email \
+     --set-env-vars "^@^NEXT_PUBLIC_SUPABASE_URL=https://ixpgejgeccymdlmzoktp.supabase.co@NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>@EMAIL_FROM=Fashion Twin <hello@your-domain>@APP_URL=https://your-domain" \
+     --set-secrets "SUPABASE_SECRET_KEY=ft-supabase-secret:latest,SUPABASE_JWT_SECRET=ft-supabase-jwt:latest,RESEND_API_KEY=ft-resend:latest,EMAIL_UNSUBSCRIBE_SECRET=ft-email-unsub:latest"
+   gcloud scheduler jobs create http fashion-twin-weekly-email --location asia-south1 \
+     --schedule "17 9 * * 0" --time-zone "Asia/Kolkata" \
+     --uri "https://asia-south1-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/<GCP_PROJECT>/jobs/fashion-twin-weekly-email:run" \
+     --http-method POST --oauth-service-account-email <scheduler-sa>@<GCP_PROJECT>.iam.gserviceaccount.com
+   ```
+   It uses no AI (the outfit comes from the scoring engine) and is safe to re-run: each person gets at most one per week.
+5. Test: finish onboarding with a real address and check the welcome email arrives (and not in spam). Sending is skipped silently, never blocking anything, when the Resend variables are missing.
 
 ## 5. Post-Deploy Verification & Rollback
 

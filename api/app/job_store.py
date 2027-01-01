@@ -281,6 +281,74 @@ class SupabaseJobStore:
         row = best_row(await self.subscriptions_for(user_id))
         return bool(row and is_pro_row(row))
 
+    # --- email: addresses from Supabase Auth, preferences and the send log in public ---
+
+    async def user_email(self, user_id: str) -> str | None:
+        auth_base = self.base.removesuffix("/rest/v1") + "/auth/v1"
+        async with self._client() as client:
+            resp = await client.get(f"{auth_base}/admin/users/{quote(user_id, safe='')}", headers=self._headers())
+        if resp.status_code == 404:
+            return None
+        self._check(resp, "user_email")
+        data = resp.json()
+        email = data.get("email") if isinstance(data, dict) else None
+        return str(email) if email else None
+
+    async def email_prefs(self, user_id: str) -> dict[str, bool]:
+        from app.notify import DEFAULT_PREFS
+
+        async with self._client() as client:
+            resp = await client.get(
+                f"{self.base}/email_preferences?user_id=eq.{quote(user_id, safe='')}&select=closet_ready,weekly_outfit",
+                headers=self._headers(),
+            )
+        self._check(resp, "email_prefs")
+        rows = resp.json()
+        row = rows[0] if isinstance(rows, list) and rows else {}
+        return {k: bool(row.get(k, v)) for k, v in DEFAULT_PREFS.items()}
+
+    async def set_email_prefs(self, user_id: str, prefs: dict[str, bool]) -> dict[str, bool]:
+        from app.notify import DEFAULT_PREFS
+
+        clean = {k: bool(v) for k, v in prefs.items() if k in DEFAULT_PREFS}
+        async with self._client() as client:
+            resp = await client.post(
+                f"{self.base}/email_preferences?on_conflict=user_id",
+                headers=self._headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+                json={"user_id": user_id, **clean, "updated_at": datetime.now(UTC).isoformat()},
+            )
+        self._check(resp, "set_email_prefs")
+        return await self.email_prefs(user_id)
+
+    async def email_already_sent(self, user_id: str, kind: str, ref: str) -> bool:
+        async with self._client() as client:
+            resp = await client.get(
+                f"{self.base}/email_log?user_id=eq.{quote(user_id, safe='')}&kind=eq.{quote(kind, safe='')}"
+                f"&ref=eq.{quote(ref, safe='')}&select=kind&limit=1",
+                headers=self._headers(),
+            )
+        self._check(resp, "email_already_sent")
+        rows = resp.json()
+        return bool(rows)
+
+    async def record_email(self, user_id: str, kind: str, ref: str) -> None:
+        async with self._client() as client:
+            resp = await client.post(
+                f"{self.base}/email_log?on_conflict=user_id,kind,ref",
+                headers=self._headers({"Prefer": "resolution=ignore-duplicates,return=minimal"}),
+                json={"user_id": user_id, "kind": kind, "ref": ref},
+            )
+        self._check(resp, "record_email")
+
+    async def weekly_outfit_subscribers(self) -> list[str]:
+        async with self._client() as client:
+            resp = await client.get(
+                f"{self.base}/email_preferences?weekly_outfit=is.true&select=user_id", headers=self._headers()
+            )
+        self._check(resp, "weekly_outfit_subscribers")
+        rows = resp.json()
+        return [str(r["user_id"]) for r in rows] if isinstance(rows, list) else []
+
     async def admin_overview(self, days: int = 14) -> dict[str, Any]:
         """Aggregate numbers for the operator dashboard (admin_overview SQL function)."""
         async with self._client() as client:
