@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { track } from "@/lib/analytics";
-import { Box, Check, Download, Layers, LayoutGrid, Shirt, Sparkles } from "lucide-react";
+import { Box, CalendarDays, Check, Download, Layers, LayoutGrid, Shirt, Sparkles } from "lucide-react";
 import { LookBoard, downloadLook } from "@/components/look/LookBoard";
 import { lookHref, readItemsParam } from "@/lib/lookLinks";
 import {
@@ -385,6 +385,12 @@ export default function OutfitBuilderPage() {
             <Check className="h-4 w-4" />
             {saving ? "Saving..." : saved ? "Outfit Saved" : "Save Outfit"}
           </button>
+          <Link
+            href={lookHref("/wardrobe/calendar", selectedIds)}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-zinc-700 hover:text-zinc-950"
+          >
+            <CalendarDays className="h-4 w-4" /> Plan it on the calendar
+          </Link>
         </section>
       )}
     </div>

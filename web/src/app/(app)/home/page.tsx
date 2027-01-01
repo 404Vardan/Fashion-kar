@@ -14,6 +14,8 @@ import {
   type WardrobeItemView,
 } from "@/lib/supabase/data";
 import { listLooks, lookCoverage, type SavedLook } from "@/lib/looks";
+import { listPlans } from "@/lib/plans";
+import { dateKey, sameOutfit, type OutfitPlan } from "@/lib/planLogic";
 
 // Slots shown in the closet balance, with what an empty one costs you
 const BALANCE: { slot: WardrobeItemView["slot"]; label: string; nudge: string }[] = [
@@ -45,6 +47,7 @@ export default function HomePage() {
   const [items, setItems] = useState<WardrobeItemView[] | null>(null);
   const [outfits, setOutfits] = useState<SavedOutfitView[]>([]);
   const [looks, setLooks] = useState<SavedLook[]>([]);
+  const [todayPlan, setTodayPlan] = useState<OutfitPlan | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -55,6 +58,9 @@ export default function HomePage() {
           listOutfits(),
           listLooks().catch(() => [] as SavedLook[]),
         ]);
+        const today = dateKey(new Date());
+        const plans = await listPlans(today, today).catch(() => [] as OutfitPlan[]);
+        setTodayPlan(plans[0] ?? null);
         setMode(auth.mode);
         setConsented(auth.hasRequiredConsents);
         setItems(wardrobe.items);
@@ -85,7 +91,19 @@ export default function HomePage() {
     .map((slot) => balance.find((b) => b.slot === slot)!)
     .find((b) => b.count === 0 && (items?.length ?? 0) > 0);
   const maxCount = Math.max(1, ...balance.map((b) => b.count));
-  const todays = pickOfTheDay(outfits);
+  // Today's card: the calendar plan if there is one, otherwise a saved outfit to wear again
+  const plannedOutfit = todayPlan
+    ? outfits.find((o) => o.id === todayPlan.outfit_id) ??
+      outfits.find((o) => sameOutfit({ outfit_id: o.id, item_ids: o.item_ids }, todayPlan))
+    : undefined;
+  const todays = todayPlan
+    ? {
+        name: plannedOutfit?.name ?? "Your look for today",
+        item_ids: todayPlan.item_ids,
+        occasion: plannedOutfit?.occasion ?? "",
+        score_label: todayPlan.worn ? "Worn today" : plannedOutfit?.score_label ?? "Planned",
+      }
+    : pickOfTheDay(outfits);
   // First-run checklist: shown until the closet has enough to style and one look is saved
   const START_PIECES = 5;
   const steps =
@@ -235,7 +253,7 @@ export default function HomePage() {
       {todays && (
         <section className="fx-arrive rounded-2xl border border-[#E8317A]/30 bg-white p-4">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#E8317A]">
-            Wear again today
+            {todayPlan ? "Today’s plan" : "Wear again today"}
           </p>
           <p className="mt-1 text-sm font-semibold text-zinc-950">{todays.name}</p>
           <p className="mt-0.5 text-xs capitalize text-zinc-600">
@@ -259,6 +277,12 @@ export default function HomePage() {
               <Sparkles className="h-4 w-4" /> Try it on
             </Link>
           </div>
+          <Link
+            href="/wardrobe/calendar"
+            className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-950"
+          >
+            {todayPlan ? "Open your calendar" : "Plan your week"} <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </section>
       )}
 

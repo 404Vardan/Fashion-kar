@@ -3,7 +3,7 @@
 import { UploadRejected, IMAGE_ACCEPT } from "@/lib/imagePrep";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Layers, LogIn, Plus, Shirt, Sparkles, Trash2, X } from "lucide-react";
+import { CalendarDays, Layers, LogIn, Plus, Shirt, Sparkles, Trash2, X } from "lucide-react";
 import { lookHref } from "@/lib/lookLinks";
 import { LookBoard } from "@/components/look/LookBoard";
 import { ClosetFilters } from "@/components/wardrobe/ClosetFilters";
@@ -199,6 +199,15 @@ export default function WardrobePage() {
           </p>
         </div>
 
+        <div className="flex shrink-0 items-center gap-2">
+        <Link
+          href="/wardrobe/calendar"
+          aria-label="Outfit calendar"
+          title="Outfit calendar"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400"
+        >
+          <CalendarDays className="h-5 w-5" />
+        </Link>
         <label
           data-fx-upload
           className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-white ${
@@ -222,6 +231,7 @@ export default function WardrobePage() {
             }}
           />
         </label>
+        </div>
       </header>
 
       <div className="flex gap-1.5 overflow-x-auto pb-1">
