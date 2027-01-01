@@ -53,6 +53,7 @@ export default function PrivacyPage() {
         <li><strong>Supabase:</strong> sign-in, database and private photo storage, protected so each account can read only its own rows and files.</li>
         <li><strong>Vercel:</strong> hosts the website and API.</li>
         <li><strong>Google Cloud Run:</strong> runs background analysis jobs.</li>
+        <li><strong>Resend:</strong> sends our emails (welcome, Pro and billing messages, and the optional closet-ready and weekly outfit emails) to your email address. Optional emails can be turned off in Profile or with the link in each one.</li>
         <li><strong>Razorpay:</strong> takes Pro payments (UPI Autopay and cards) and handles the recurring payment mandate. Razorpay keeps payment records as Indian law requires.</li>
         <li><strong>PostHog:</strong> receives the anonymous usage counts described above, so we can see which features work and where people get stuck.</li>
       </ul>

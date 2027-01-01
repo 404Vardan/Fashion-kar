@@ -1,7 +1,7 @@
 "use client";
 
 import { prepareUpload, prepareUploads, UploadRejected } from "@/lib/imagePrep";
-import { apiClient, ApiError, type GarmentAttributes, type OutfitScoreResponse } from "@/lib/api/client";
+import { API_CONFIGURED, apiClient, ApiError, type GarmentAttributes, type OutfitScoreResponse } from "@/lib/api/client";
 import {
   CURRENT_CONSENT_VERSION,
   DEFAULT_CONSENTS,
@@ -264,6 +264,10 @@ export async function saveProfileAndConsents(updated: ConsentState): Promise<voi
         );
       if (pErr) {
         throw new Error(`Failed to save profile preferences: ${pErr.message}`);
+      }
+      if (normalized.age_18_plus && normalized.ai_processing && API_CONFIGURED) {
+        // the API sends it at most once per account, so repeat saves are harmless
+        void apiClient.sendWelcomeEmail().catch(() => undefined);
       }
       return;
     }

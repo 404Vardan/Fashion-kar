@@ -183,6 +183,12 @@ export const apiClient = {
 
   billingMe: () => apiFetch<BillingStatus>("/v1/billing/me"),
 
+  emailPrefs: () => apiFetch<EmailPrefs>("/v1/me/email-preferences"),
+  setEmailPrefs: (body: Partial<Pick<EmailPrefs, "closet_ready" | "weekly_outfit">>) =>
+    apiFetch<EmailPrefs>("/v1/me/email-preferences", { method: "PUT", body: JSON.stringify(body) }),
+  sendWelcomeEmail: () => apiFetch<{ queued: boolean }>("/v1/me/welcome-email", { method: "POST" }),
+  unsubscribe: (token: string) =>
+    apiFetch<{ unsubscribed: string }>("/v1/email/unsubscribe", { method: "POST", body: JSON.stringify({ token }) }),
   billingSubscribe: () =>
     apiFetch<{ subscription_id: string; key_id: string; price_inr: number }>("/v1/billing/subscribe", { method: "POST" }),
   billingVerify: (body: RazorpaySubscriptionResult) =>
@@ -192,6 +198,13 @@ export const apiClient = {
       method: "POST",
     }),
 };
+
+export interface EmailPrefs {
+  closet_ready: boolean;
+  weekly_outfit: boolean;
+  /** false until Resend is set up on the API */
+  available: boolean;
+}
 
 export interface BillingStatus {
   plan: "free" | "pro";

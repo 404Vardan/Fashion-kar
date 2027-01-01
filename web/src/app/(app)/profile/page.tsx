@@ -6,6 +6,7 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { UsageToggle } from "@/components/UsageToggle";
 import { PlanCard } from "@/components/billing/ProPlan";
+import { EmailPrefs } from "@/components/EmailPrefs";
 import { Check, LogIn, LogOut, Play, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 
 const OnboardingIntroExperience = dynamic(
@@ -463,6 +464,7 @@ export default function ProfilePage() {
           </section>
 
           <PlanCard />
+          <EmailPrefs />
           <UsageToggle />
 
           <section className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-2.5">
