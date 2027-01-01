@@ -33,5 +33,7 @@ jobs:
         run: npx tsc --noEmit -p .
       - name: 3D experience checks
         run: npm run test:experience
+      - name: Unit tests
+        run: npm run test:unit
       - name: Production build (fails if Three.js leaks into the app shell)
         run: npm run build
